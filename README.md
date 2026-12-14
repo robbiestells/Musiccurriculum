@@ -2,12 +2,22 @@
 
 A 12-week course tracker for composing lofi and video game music in Ableton Live 12 with a Launchkey 37.
 
-- **This week**: tick off lessons, write notes, jump to any week
+- **This week**: tick off lessons, submit the week's assignment, write notes, jump to any week
 - **Curriculum**: all 3 phases at a glance with progress
 - **Practice**: 15-minute warm-up timer, practice log, weekly goal, 12-week heat map, backup and restore
 - **Keyboard**: on-screen 37-key keyboard that shows scales and chords, plus live Launchkey input over Web MIDI (Chrome or Edge)
 
-Progress is saved in your browser (localStorage). Use **Export backup** on the Practice tab to move it between devices.
+## Assignments
+
+Every week ends with an assignment you can submit and play back in the browser:
+
+- **Keyboard recorder** (weeks 1, 3, 7): record with a metronome from your Launchkey, the on-screen keys or your computer keyboard, play it back, and download a `.mid` to drag into Live
+- **Drum sequencer** (week 2): 16-step kick, snare and hi-hat with a swing slider, plus `.mid` export
+- **Audio uploads with player** (weeks 4, 5, 6, 8, 10 to 12), screenshots, and text answers
+- **Loop test** (weeks 4, 10): plays your loop on repeat and checks it is a whole number of bars with a smooth seam
+- **Stem mixer** (weeks 11, 12): plays calm, active and intense stems in sync with an intensity slider
+
+Progress is saved in your browser (localStorage), and uploaded audio and screenshots in IndexedDB. Use **Export backup** on the Practice tab to move it between devices.
 
 ## Run it
 

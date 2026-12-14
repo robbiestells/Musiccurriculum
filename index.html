@@ -152,6 +152,38 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
 .check{display:flex;align-items:center;gap:8px;color:var(--muted)}
 .check input{width:18px;height:18px;accent-color:var(--lamp)}
 
+/* Assignments */
+.assign{margin:6px 0 32px;padding:20px;border:1px solid rgba(244,184,96,.35);border-radius:20px;background:rgba(244,184,96,.05)}
+.assign .hint{color:var(--muted);font-size:.92rem;margin:0 0 10px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:14px 0}
+.slot{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.slot-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.badge{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.badge.ok{background:rgba(156,197,161,.2);color:var(--sage)}
+.filebtn{position:relative;display:inline-block;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--lamp);outline-offset:2px}
+.slot audio{width:100%;margin:6px 0}
+.shot{max-width:100%;border-radius:10px;border:1px solid var(--line);margin:6px 0;display:block}
+.slot textarea{min-height:96px}
+textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-height:160px}
+.roll{width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;display:block;margin:8px 0}
+.kb.mini{height:120px;min-width:440px}
+.instr .kb-scroll{margin:0;padding:0 0 6px}
+.drow{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.dl{width:52px;flex:none;color:var(--muted);font-size:.9rem}
+.steps{display:flex;gap:3px;overflow-x:auto;padding:3px;flex:1;min-width:0}
+.step{flex:none;width:26px;height:36px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);padding:0}
+.step:nth-child(4n+1){border-color:rgba(243,234,219,.4)}
+.step:nth-child(4n){margin-right:6px}
+.step.on{background:var(--lamp);border-color:var(--lamp)}
+.step.now{outline:2px solid var(--text);outline-offset:1px}
+.drums .row,.rec .row{margin-bottom:12px}
+.loopinfo{margin:4px 0 8px}
+.mixbar{display:flex;align-items:center;gap:10px;margin:6px 0}
+.mixbar em{width:64px;font-style:normal;color:var(--muted);font-size:.9rem}
+.mixbar i{flex:1;height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.mixbar span{display:block;height:100%;background:var(--lamp);width:0;transition:width .1s}
+.mixer input[type=range]{width:100%;accent-color:var(--lamp);margin:8px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -235,7 +267,7 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
 
     <div class="card">
       <h2>Back up your progress</h2>
-      <p class="hint">Progress is saved in this browser. Export a backup to move it to another device or browser.</p>
+      <p class="hint">Progress is saved in this browser. Export a backup to move it to another device or browser. Uploaded audio and screenshots stay in this browser and aren't in the backup, so download them from each assignment first.</p>
       <div class="row">
         <button class="btn" id="exportBtn">Export backup</button>
         <button class="btn" id="importBtn">Import backup</button>
@@ -267,7 +299,7 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
         <button class="btn primary" id="midiBtn">Connect Launchkey</button>
         <label class="check"><input type="checkbox" id="midiSound" checked> Play sound in the browser</label>
       </div>
-      <p class="midi-status" id="midiStatus">Not connected.</p>
+      <p class="midi-status mstat" id="midiStatus">Not connected.</p>
     </div>
   </section>
 </main>
@@ -467,7 +499,7 @@ const LOW = 48, HIGH = 84; // C3 to C6, 37 keys
 
 /* ---------- State ---------- */
 const STORE = "lofi-practice-room-v1";
-const fresh = () => ({ done:{}, notes:{}, log:{}, goal:4 });
+const fresh = () => ({ done:{}, notes:{}, log:{}, goal:4, subs:{} });
 let S = fresh();
 function load(){
   try { const raw = localStorage.getItem(STORE); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
@@ -531,6 +563,7 @@ function renderHeader(){
 
 /* ---------- Tabs ---------- */
 function showView(name){
+  stopAll();
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === name ? "true" : "false"));
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
   if (name === "course") renderCourse();
@@ -572,6 +605,7 @@ function renderWeek(){
           </label></li>`;
         }).join("")}
       </ol>
+      <div id="assign" class="assign"></div>
       <h3>Try it on the keyboard</h3>
       <div class="chips">
         ${w.explore.map(e => `<button class="chip" data-root="${e[1]}" data-type="${e[2]}">${esc(e[0])}</button>`).join("")}
@@ -581,6 +615,7 @@ function renderWeek(){
       <p class="saved" id="savedNote" aria-live="polite"></p>
     </article>`;
   $("wnotes").value = S.notes[w.n] || "";
+  renderAssign(w.n);
 }
 function updateWeekProgress(){
   const w = WEEKS[viewWeek-1];
@@ -759,7 +794,8 @@ function renderPractice(){
 
 /* ---------- Backup ---------- */
 $("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+  const lite = Object.assign({}, S, { subs: Object.fromEntries(Object.entries(S.subs).filter(([, v]) => v.kind !== "audio" && v.kind !== "image")) });
+  const blob = new Blob([JSON.stringify(lite, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "lofi-practice-room-backup-" + todayKey() + ".json";
@@ -783,12 +819,12 @@ $("importFile").addEventListener("change", async e => {
 });
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Reset all progress, notes and practice minutes? This can't be undone unless you have a backup.")) return;
-  S = fresh(); save(); viewWeek = null; renderAll();
+  S = fresh(); save(); dbClear().catch(() => {}); viewWeek = null; renderAll();
   toast("Progress reset");
 });
 
 /* ---------- Audio ---------- */
-let ac = null, master = null;
+let ac = null, master = null, directOut = null;
 function audioCtx(){
   if (!ac){
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -799,11 +835,14 @@ function audioCtx(){
     const lp = ac.createBiquadFilter();
     lp.type = "lowpass"; lp.frequency.value = 2400;
     master.connect(lp); lp.connect(ac.destination);
+    directOut = ac.createGain();
+    directOut.gain.value = 0.9;
+    directOut.connect(ac.destination);
   }
   if (ac.state === "suspended") ac.resume();
   return ac;
 }
-function playNote(m, delay = 0, dur = 0.9, vel = 0.8){
+function playNote(m, delay = 0, dur = 0.9, vel = 0.8, dest = null){
   const a = audioCtx(); if (!a) return;
   const t = a.currentTime + delay, f = 440 * Math.pow(2, (m - 69) / 12);
   const g = a.createGain();
@@ -814,7 +853,7 @@ function playNote(m, delay = 0, dur = 0.9, vel = 0.8){
   const o1 = a.createOscillator(); o1.type = "sine"; o1.frequency.value = f;
   const o2 = a.createOscillator(); o2.type = "triangle"; o2.frequency.value = f * 2; o2.detune.value = 4;
   const g2 = a.createGain(); g2.gain.value = 0.16;
-  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(dest || master);
   o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
 }
 
@@ -834,11 +873,13 @@ function patternPCs(){
   const iv = (SCALES[ex.type] || CHORDS[ex.type]).iv;
   return new Set(iv.map(i => (ex.root + i) % 12));
 }
-function buildKeyboard(){
-  const kb = $("kb");
-  const whites = 22, ww = 100 / whites, bw = ww * 0.62;
+function buildKeyboard(){ $("kb").innerHTML = kbHTML(LOW, HIGH); }
+function kbHTML(low, high){
+  let whites = 0;
+  for (let m = low; m <= high; m++) if (!isBlack(m % 12)) whites++;
+  const ww = 100 / whites, bw = ww * 0.62;
   let wi = 0, html = "";
-  for (let m = LOW; m <= HIGH; m++){
+  for (let m = low; m <= high; m++){
     const pc = m % 12, oct = Math.floor(m / 12) - 1;
     const name = PCN[pc] + oct;
     if (isBlack(pc)){
@@ -848,7 +889,7 @@ function buildKeyboard(){
       wi++;
     }
   }
-  kb.innerHTML = html;
+  return html;
 }
 function renderKeys(){
   const pcs = patternPCs();
@@ -920,23 +961,34 @@ function showFeedback(m){
 }
 
 /* ---------- Web MIDI ---------- */
-function setMidiStatus(t){ $("midiStatus").textContent = t; }
+let midiText = "Not connected.";
+function setMidiStatus(t){
+  midiText = t;
+  document.querySelectorAll(".mstat").forEach(el => el.textContent = t);
+}
+function miniKey(n){ return document.querySelector('#instr .key[data-midi="' + n + '"]'); }
 function midiNoteOn(n, v){
   if ($("midiSound").checked) playNote(n, 0, 0.9, Math.max(0.2, v / 127));
   const fits = showFeedback(n);
   const k = keyEl(n);
   if (k) k.classList.add(fits ? "pressed" : "outside");
+  const mk = miniKey(n);
+  if (mk) mk.classList.add("pressed");
+  recNote(n, v, true);
 }
 function midiNoteOff(n){
   const k = keyEl(n);
   if (k) k.classList.remove("pressed", "outside");
+  const mk = miniKey(n);
+  if (mk) mk.classList.remove("pressed");
+  recNote(n, 0, false);
 }
 function onMidi(e){
   const [st, n, v] = e.data, cmd = st & 0xf0;
   if (cmd === 0x90 && v > 0) midiNoteOn(n, v);
   else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) midiNoteOff(n);
 }
-$("midiBtn").addEventListener("click", async () => {
+async function connectMidi(){
   audioCtx();
   if (!navigator.requestMIDIAccess){ setMidiStatus("This browser doesn't support MIDI. Open the page in Chrome or Edge."); return; }
   try {
@@ -951,6 +1003,737 @@ $("midiBtn").addEventListener("click", async () => {
     $("midiBtn").textContent = "Reconnect";
   } catch (err) {
     setMidiStatus("MIDI access was blocked. Allow MIDI for this site in the browser, close Live if it's open, and try again.");
+  }
+}
+$("midiBtn").addEventListener("click", connectMidi);
+
+/* ---------- Assignments ---------- */
+const DRUM_ROWS = [["kick","Kick",36],["snare","Snare",38],["hat","Hi-hat",42]];
+const BACKBEAT = { kick:"1000000010000000", snare:"0000100000001000", hat:"1010101010101010" };
+const HALFTIME = { kick:"1000000000100000", snare:"0000000010000000", hat:"1010101010101010" };
+const STEMS = ["calm","active","intense"];
+const stemSlots = () => [
+  { id:"calm", kind:"audio", label:"Calm stem", hint:"The quietest layer. Export it at the same length as the others." },
+  { id:"active", kind:"audio", label:"Active stem", hint:"Adds drums and movement." },
+  { id:"intense", kind:"audio", label:"Intense stem", hint:"The fullest layer." }
+];
+const ASSIGN = {
+  1: { title:"A 4-bar melody and a variation",
+    brief:"Record a 4-bar melody in C major using only the white keys, then a variation of it. Record here at 85 BPM, or build it in Live and submit a screenshot.",
+    slots:[
+      { id:"melody", kind:"midi", label:"Melody", bpm:85, bars:4, hint:"Press Record, wait through the 4-beat count-in, then play." },
+      { id:"variation", kind:"midi", label:"Variation", bpm:85, bars:4, hint:"Change the rhythm or a few notes and stay in the same key." },
+      { id:"shot", kind:"image", label:"Session view screenshot", opt:true, hint:"Show both clips if you built them in Live." }
+    ] },
+  2: { title:"Three drum patterns",
+    brief:"Program a straight, a swung and a half-time pattern. Tap the steps, press Play, and move the swing slider until it grooves.",
+    slots:[
+      { id:"straight", kind:"drums", label:"Straight", bpm:85, swing:50, starter:BACKBEAT, hint:"Kick on 1 and 3, snare on 2 and 4, hats on eighth notes." },
+      { id:"swung", kind:"drums", label:"Swung", bpm:85, swing:60, starter:BACKBEAT, hint:"The same backbeat with swing around 60%." },
+      { id:"half", kind:"drums", label:"Half-time", bpm:85, swing:58, starter:HALFTIME, hint:"The snare lands on beat 3 for a slower, heavier feel." },
+      { id:"shot", kind:"image", label:"Screenshot of your Live clips", opt:true }
+    ] },
+  3: { title:"One progression, three keys",
+    brief:"Write one 4-chord progression and record it in C, F and G, one chord per bar.",
+    slots:[
+      { id:"c", kind:"midi", label:"Progression in C", bpm:85, bars:4, hint:"One chord per bar. Hold each chord for the full bar." },
+      { id:"f", kind:"midi", label:"Progression in F", bpm:85, bars:4 },
+      { id:"g", kind:"midi", label:"Progression in G", bpm:85, bars:4 }
+    ] },
+  4: { title:"Your first 8-bar loop",
+    brief:"Export your 8-bar loop from Live and submit it. The loop test plays it on repeat and checks the seam.",
+    slots:[
+      { id:"loop", kind:"audio", label:"8-bar loop", loopTest:true, bpm:85, hint:"WAV, MP3 or OGG." },
+      { id:"shot", kind:"image", label:"Session view screenshot", opt:true }
+    ] },
+  5: { title:"A lofi template",
+    brief:"Submit a screenshot of your saved lofi template, plus a short demo made with it if you like.",
+    slots:[
+      { id:"shot", kind:"image", label:"Template screenshot", hint:"Show your tracks, instruments and return track." },
+      { id:"demo", kind:"audio", label:"Short demo", opt:true }
+    ] },
+  6: { title:"Lofi makeover",
+    brief:"Submit your week 4 loop before and after the lofi treatment, so you can hear the difference.",
+    slots:[
+      { id:"before", kind:"audio", label:"Before" },
+      { id:"after", kind:"audio", label:"After", hint:"Effects only. Keep the notes the same." }
+    ] },
+  7: { title:"A lofi progression",
+    brief:"Record a 4-chord progression using 9th chords and smooth voice leading, then list the chords you played.",
+    slots:[
+      { id:"prog", kind:"midi", label:"Progression", bpm:80, bars:4, hint:"One chord per bar. Move each note the shortest distance to the next chord." },
+      { id:"chords", kind:"text", label:"Chords you used", opt:true, ph:"For example: Dm9, G13, Cmaj9, Am9" }
+    ] },
+  8: { title:"A finished track",
+    brief:"Export your finished 1-2 minute track and submit it with a screenshot of the arrangement.",
+    slots:[
+      { id:"track", kind:"audio", label:"Finished track", hint:"WAV, MP3 or OGG." },
+      { id:"shot", kind:"image", label:"Arrangement screenshot", opt:true }
+    ] },
+  9: { title:"Three game track breakdowns",
+    brief:"Break down three game tracks. For each, note the game and track, the tempo, the key, the main instruments and the loop length.",
+    slots:[
+      { id:"t1", kind:"text", label:"Track 1", ph:"Game and track, tempo, key, instruments, loop length" },
+      { id:"t2", kind:"text", label:"Track 2", ph:"Game and track, tempo, key, instruments, loop length" },
+      { id:"t3", kind:"text", label:"Track 3", ph:"Game and track, tempo, key, instruments, loop length" }
+    ] },
+  10: { title:"A seamless 16-bar loop",
+    brief:"Export a 16-bar loop and submit it. The loop test plays it on repeat and checks that it lands on a whole number of bars.",
+    slots:[
+      { id:"loop", kind:"audio", label:"16-bar loop", loopTest:true, bpm:85, hint:"Listen for a click or gap at the loop point." }
+    ] },
+  11: { title:"Three adaptive stems",
+    brief:"Export calm, active and intense stems with the same length and start point, then play them together here with the intensity slider.",
+    mixer:true,
+    slots: stemSlots().concat([{ id:"script", kind:"text", label:"Your C# crossfade script", opt:true, mono:true, ph:"Paste your Unity script here" }]) },
+  12: { title:"Capstone: an adaptive track",
+    brief:"Submit the three layers of your capstone track and try them with the intensity slider, then note how it connects to your Unity scene.",
+    mixer:true,
+    slots: stemSlots().concat([{ id:"notes", kind:"text", label:"How it works in Unity", opt:true, ph:"Describe the game variable, the transitions, or paste a link to a video" }]) }
+};
+const ACCEPT = { audio:"audio/*,.wav,.mp3,.ogg,.m4a,.flac", image:"image/*" };
+const subKey = (n, id) => n + ":" + id;
+const r3 = x => Math.round(x * 1000) / 1000;
+const clampBpm = v => Math.min(200, Math.max(40, Math.round(Number(v)) || 85));
+const fmtSize = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const activeStops = new Set();
+function stopAll(){
+  [...activeStops].forEach(f => { try { f(); } catch (e) {} });
+  document.querySelectorAll("#assign audio").forEach(a => a.pause());
+}
+function download(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* file storage (IndexedDB) */
+let idb = null;
+function dbOpen(){
+  return new Promise((res, rej) => {
+    if (idb) return res(idb);
+    if (!window.indexedDB) return rej(new Error("no idb"));
+    const r = indexedDB.open("lofi-practice-room-files", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => { idb = r.result; res(idb); };
+    r.onerror = () => rej(r.error);
+  });
+}
+async function dbRun(mode, fn){
+  const d = await dbOpen();
+  return new Promise((res, rej) => {
+    const t = d.transaction("files", mode);
+    const req = fn(t.objectStore("files"));
+    t.oncomplete = () => res(req && req.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+const dbPut = (k, v) => dbRun("readwrite", s => s.put(v, k));
+const dbGet = k => dbRun("readonly", s => s.get(k));
+const dbDel = k => dbRun("readwrite", s => s.delete(k));
+const dbClear = () => dbRun("readwrite", s => s.clear());
+
+/* slot state */
+function slotDone(n, s){
+  const v = S.subs[subKey(n, s.id)];
+  if (!v) return false;
+  if (s.kind === "text") return !!(v.text && v.text.trim());
+  if (s.kind === "midi") return !!(v.notes && v.notes.length);
+  if (s.kind === "drums") return !!(v.rows && Object.values(v.rows).some(r => r.indexOf("1") >= 0));
+  return true;
+}
+function updateAssignCount(n){
+  const el = $("assignCount");
+  if (!el || viewWeek !== n) return;
+  const req = ASSIGN[n].slots.filter(s => !s.opt);
+  const d = req.filter(s => slotDone(n, s)).length;
+  el.textContent = d + " of " + req.length + " required " + (req.length === 1 ? "part" : "parts") + " submitted";
+}
+function setBadge(el, done){
+  const b = el.querySelector(".badge");
+  b.textContent = done ? "Submitted" : "Not yet";
+  b.classList.toggle("ok", done);
+}
+
+/* rendering */
+let urls = [];
+const slotEl = id => document.querySelector('#assign .slot[data-slot="' + id + '"]');
+const chooser = (s, label) => '<label class="btn filebtn">' + (label || (s.kind === "audio" ? "Choose an audio file" : "Choose an image")) +
+  '<input class="sr" type="file" accept="' + ACCEPT[s.kind] + '" data-act="file"></label>';
+function instrHTML(){
+  return '<div class="card instr" id="instr"><h3>Keys</h3>' +
+    '<p class="hint">Play the on-screen keys, your computer keyboard (A to K for white keys, W E T Y U for black keys), or your Launchkey. Sound plays in the browser.</p>' +
+    '<div class="kb-scroll"><div class="kb mini">' + kbHTML(48, 72) + '</div></div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn" data-act="midiconnect">Connect Launchkey</button></div>' +
+    '<p class="midi-status mstat">' + esc(midiText) + '</p></div>';
+}
+function mixerHTML(){
+  return '<div class="card mixer"><h3>Play the stems together</h3>' +
+    '<p class="hint">Plays your stems in sync. Drag the slider the way a game would as the action picks up.</p>' +
+    '<div class="row"><button class="btn primary" data-act="mixplay">Play stems</button></div>' +
+    '<label class="field" style="margin-top:12px">Game intensity<input type="range" id="mixSlide" min="0" max="100" value="0" data-act="mixslide"></label>' +
+    '<div class="mixbar"><em>Calm</em><i><span></span></i></div><div class="mixbar"><em>Active</em><i><span></span></i></div><div class="mixbar"><em>Intense</em><i><span></span></i></div>' +
+    '<p class="hint" id="mixmsg" aria-live="polite" style="margin-top:8px"></p></div>';
+}
+function renderAssign(n){
+  stopAll();
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  const box = $("assign");
+  if (!box) return;
+  const A = ASSIGN[n];
+  box.innerHTML = '<h3>Assignment: ' + esc(A.title) + '</h3>' +
+    '<p style="margin:0 0 4px;max-width:60ch">' + esc(A.brief) + '</p>' +
+    '<p class="bar-label" id="assignCount" style="margin:0 0 12px"></p>' +
+    (A.slots.some(s => s.kind === "midi") ? instrHTML() : "") +
+    '<div class="slots">' + A.slots.map(s => '<div class="slot" data-slot="' + s.id + '"></div>').join("") + '</div>' +
+    (A.mixer ? mixerHTML() : "") +
+    '<p class="hint" style="margin:10px 0 0">Work you submit here stays in this browser. To get feedback, download a file and share it with Claude.</p>';
+  A.slots.forEach(s => renderSlot(n, s));
+  updateAssignCount(n);
+  if (A.mixer) mixApply(0);
+}
+function renderSlot(n, s){
+  const el = slotEl(s.id);
+  if (!el) return;
+  const key = subKey(n, s.id), v = S.subs[key];
+  const head = '<div class="slot-head"><strong>' + esc(s.label) + (s.opt ? " (optional)" : "") + '</strong><span class="badge">Not yet</span></div>' +
+    (s.hint ? '<p class="hint">' + esc(s.hint) + '</p>' : "");
+  let body = "";
+  if (s.kind === "audio" || s.kind === "image") body = v ? '<div class="filebox"><p class="hint">Loading…</p></div>' : chooser(s);
+  else if (s.kind === "text") body = '<textarea class="' + (s.mono ? "mono" : "") + '" data-act="text" aria-label="' + esc(s.label) + '" placeholder="' + esc(s.ph || "Type or paste here") + '">' + esc(v ? v.text : "") + '</textarea><p class="saved"></p>';
+  else if (s.kind === "midi") body = midiHTML(s, v);
+  else if (s.kind === "drums") body = drumsHTML(v || defaultDrum(s));
+  el.innerHTML = head + body;
+  setBadge(el, slotDone(n, s));
+  if (v && (s.kind === "audio" || s.kind === "image")) hydrateFile(n, s, el.querySelector(".filebox"));
+  if (s.kind === "midi") drawRoll(el.querySelector(".roll"), v || { bars: s.bars, notes: [] }, null);
+}
+async function hydrateFile(n, s, box){
+  const key = subKey(n, s.id), v = S.subs[key];
+  let blob = null;
+  try { blob = await dbGet(key); } catch (e) {}
+  if (!box.isConnected) return;
+  if (!blob){
+    box.innerHTML = '<p class="hint">' + esc(v.name) + " isn't stored in this browser. Choose it again.</p>" + chooser(s);
+    setBadge(box.closest(".slot"), false);
+    return;
+  }
+  const url = URL.createObjectURL(blob); urls.push(url);
+  const media = s.kind === "audio"
+    ? '<audio controls preload="metadata" src="' + url + '"></audio>'
+    : '<img class="shot" alt="' + esc(s.label) + '" src="' + url + '">';
+  box.innerHTML = media + '<p class="hint">' + esc(v.name) + " · " + fmtSize(v.size) + '</p>' +
+    (s.loopTest ? '<div class="loopinfo"></div>' : "") +
+    '<div class="row">' + (s.loopTest ? '<button class="btn" data-act="loop">Loop test</button>' : "") +
+    '<a class="btn" href="' + url + '" download="' + esc(v.name) + '">Download</a>' + chooser(s, "Replace") +
+    '<button class="btn danger" data-act="remove">Remove</button></div>';
+  if (s.loopTest) analyzeLoop(n, s, box, blob);
+}
+
+/* audio decoding, loop check and loop test */
+const decoded = {};
+async function decodeBlob(key, v, blob){
+  const id = key + ":" + v.at;
+  if (decoded[key] && decoded[key].id === id) return decoded[key].buf;
+  const buf = await audioCtx().decodeAudioData(await blob.arrayBuffer());
+  decoded[key] = { id, buf };
+  return buf;
+}
+function loopMsg(buf, bpm){
+  const bars = buf.duration * bpm / 240;
+  const whole = Math.abs(bars - Math.round(bars)) < 0.03;
+  const ch = buf.getChannelData(0), jump = Math.abs(ch[0] - ch[ch.length - 1]);
+  return "Length " + buf.duration.toFixed(2) + " s, which is " + bars.toFixed(2) + " bars at " + bpm + " BPM. " +
+    (whole ? "That is a whole number of bars, so it should loop on the beat. " : "That isn't a whole number of bars, so the loop will drift off the beat. Trim or extend it to an exact bar length. ") +
+    (jump < 0.02 ? "The end and start line up smoothly." : "The end and start differ in level, which can cause a click. Try a short fade, or trim at a zero crossing.") +
+    " This is a quick check, so still listen with the loop test.";
+}
+async function analyzeLoop(n, s, box, blob){
+  const info = box.querySelector(".loopinfo");
+  const key = subKey(n, s.id), v = S.subs[key];
+  let buf;
+  try { buf = await decodeBlob(key, v, blob); }
+  catch (e) { if (info.isConnected) info.innerHTML = '<p class="hint">This browser couldn\'t read that audio for the loop check. WAV, MP3 and OGG work best.</p>'; return; }
+  if (!info.isConnected) return;
+  const bpm = v.bpm || s.bpm || 85;
+  info.innerHTML = '<label class="field">Tempo<input class="num-in" type="number" min="40" max="200" value="' + bpm + '" data-act="loopbpm"></label><p class="hint loopmsg" style="margin-top:8px"></p>';
+  info.querySelector(".loopmsg").textContent = loopMsg(buf, bpm);
+}
+async function loopToggle(n, s, el){
+  const key = subKey(n, s.id);
+  const btn = el.querySelector('[data-act="loop"]');
+  if (btn && btn.dataset.on){ stopAll(); return; }
+  stopAll();
+  let blob = null;
+  try { blob = await dbGet(key); } catch (e) {}
+  if (!blob) return;
+  let buf;
+  try { buf = await decodeBlob(key, S.subs[key], blob); }
+  catch (e) { toast("This browser couldn't decode that file for the loop test."); return; }
+  const a = audioCtx(), src = a.createBufferSource();
+  src.buffer = buf; src.loop = true; src.connect(directOut); src.start();
+  btn.dataset.on = "1"; btn.textContent = "Stop loop test";
+  const stop = () => {
+    try { src.stop(); } catch (e) {}
+    activeStops.delete(stop);
+    delete btn.dataset.on; btn.textContent = "Loop test";
+  };
+  activeStops.add(stop);
+}
+
+/* stem mixer */
+let mix = null, mixLoading = false;
+function mixLevels(x){
+  const t = x < 0.5 ? x * 2 : (x - 0.5) * 2, c = Math.cos(t * Math.PI / 2), s = Math.sin(t * Math.PI / 2);
+  return x < 0.5 ? [c, s, 0] : [0, c, s];
+}
+function mixApply(x){
+  const lv = mixLevels(x);
+  document.querySelectorAll("#assign .mixbar span").forEach((sp, i) => sp.style.width = Math.round(lv[i] * 100) + "%");
+  if (mix) mix.gains.forEach((g, i) => g && g.gain.setTargetAtTime(lv[i], ac.currentTime, 0.05));
+}
+async function mixToggle(){
+  if (mix){ stopAll(); return; }
+  if (mixLoading) return;
+  stopAll();
+  const n = viewWeek, msg = $("mixmsg"), btn = document.querySelector('#assign [data-act="mixplay"]');
+  mixLoading = true; msg.textContent = "Loading stems…";
+  const bufs = [];
+  for (const id of STEMS){
+    const key = subKey(n, id), v = S.subs[key];
+    if (!v){ bufs.push(null); continue; }
+    try { const blob = await dbGet(key); bufs.push(blob ? await decodeBlob(key, v, blob) : null); }
+    catch (e) { bufs.push(null); }
+  }
+  mixLoading = false;
+  if (viewWeek !== n || !btn.isConnected) return;
+  if (!bufs.some(Boolean)){ msg.textContent = "Submit at least one stem above first."; return; }
+  const a = audioCtx(), t = a.currentTime + 0.15, lv = mixLevels($("mixSlide").value / 100), gains = [], srcs = [];
+  bufs.forEach((b, i) => {
+    if (!b){ gains.push(null); return; }
+    const s = a.createBufferSource(); s.buffer = b; s.loop = true;
+    const g = a.createGain(); g.gain.value = lv[i];
+    s.connect(g); g.connect(directOut); s.start(t);
+    gains.push(g); srcs.push(s);
+  });
+  const lens = bufs.filter(Boolean).map(b => b.duration);
+  msg.textContent = Math.max(...lens) - Math.min(...lens) > 0.05
+    ? "Your stems aren't exactly the same length, so they'll drift apart as they loop. Re-export them with the same loop length."
+    : "Playing. Drag the slider like a game would.";
+  mix = { gains }; btn.textContent = "Stop stems";
+  const stop = () => {
+    srcs.forEach(s => { try { s.stop(); } catch (e) {} });
+    mix = null; activeStops.delete(stop);
+    const b = document.querySelector('#assign [data-act="mixplay"]'); if (b) b.textContent = "Play stems";
+    const m = $("mixmsg"); if (m) m.textContent = "";
+  };
+  activeStops.add(stop);
+}
+
+/* MIDI recorder */
+const rec = { cur: null, raf: 0 };
+function midiHTML(s, v){
+  const has = !!(v && v.notes && v.notes.length);
+  return '<div class="rec"><div class="row">' +
+    '<label class="field">Tempo<input class="num-in" type="number" min="40" max="200" value="' + (has ? v.bpm : s.bpm) + '"' + (has ? " disabled" : "") + ' data-act="bpm"></label>' +
+    '<label class="check"><input type="checkbox" checked data-metro> Metronome</label></div>' +
+    '<canvas class="roll" width="640" height="130" role="img" aria-label="Piano roll of your recording"></canvas>' +
+    '<p class="hint recstat">' + (has ? v.notes.length + " notes, " + v.bars + " bars at " + v.bpm + " BPM" : "Record " + s.bars + " bars. You'll hear a 4-beat count-in first.") + '</p>' +
+    '<div class="row"><button class="btn primary" data-act="rec">' + (has ? "Record again" : "Record") + '</button>' +
+    '<button class="btn" data-act="play"' + (has ? "" : " disabled") + '>Play</button>' +
+    '<button class="btn" data-act="dlmidi"' + (has ? "" : " disabled") + '>Download .mid</button>' +
+    '<button class="btn danger" data-act="remove"' + (has ? "" : " disabled") + '>Clear</button></div></div>';
+}
+function drawRoll(cv, v, head){
+  if (!cv) return;
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement);
+  const lamp = css.getPropertyValue("--lamp").trim() || "#F4B860", txt = css.getPropertyValue("--text").trim() || "#fff";
+  c.clearRect(0, 0, W, H);
+  const total = (v.bars || 4) * 4;
+  for (let b = 0; b <= total; b++){
+    c.strokeStyle = b % 4 === 0 ? "rgba(243,234,219,.28)" : "rgba(243,234,219,.08)";
+    c.lineWidth = 1;
+    const x = Math.round(b / total * W) + .5;
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+  }
+  if (v.notes && v.notes.length){
+    let lo = 127, hi = 0;
+    v.notes.forEach(x => { lo = Math.min(lo, x.n); hi = Math.max(hi, x.n); });
+    const range = Math.max(12, hi - lo + 3), h = H / range;
+    c.fillStyle = lamp;
+    v.notes.forEach(x => c.fillRect(x.s / total * W, H - (x.n - lo + 1.5) * h, Math.max(4, x.d / total * W - 1), Math.max(4, h * 0.8)));
+  }
+  if (head != null && head >= 0){
+    c.strokeStyle = txt; c.lineWidth = 2;
+    const x = Math.min(W, head / total * W);
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+  }
+}
+function clickAt(t, accent){
+  const a = ac, o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = accent ? 1600 : 1000;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  o.connect(g); g.connect(directOut); o.start(t); o.stop(t + 0.06);
+}
+function startMetro(bpm, countIn, audible){
+  const a = audioCtx(), beat = 60 / bpm, t0 = a.currentTime + 0.2;
+  let next = 0;
+  const tick = () => {
+    while (t0 + next * beat < a.currentTime + 0.15){
+      if (audible) clickAt(t0 + next * beat, next % 4 === 0);
+      next++;
+    }
+  };
+  tick();
+  const id = setInterval(tick, 25);
+  return { start: t0 + countIn * beat, beat, stop: () => clearInterval(id) };
+}
+function recToggle(n, s, el){
+  const key = subKey(n, s.id), same = rec.cur && rec.cur.key === key;
+  stopAll();
+  if (same) return;
+  const bpm = clampBpm(el.querySelector('[data-act="bpm"]').value);
+  const m = startMetro(bpm, 4, el.querySelector("[data-metro]").checked);
+  rec.cur = { n, s, el, key, bpm, bars: s.bars || 4, notes: [], pending: {}, t0: m.start, beat: m.beat, metro: m };
+  el.querySelector('[data-act="rec"]').textContent = "Stop";
+  activeStops.add(recStop);
+  rec.raf = requestAnimationFrame(recTick);
+}
+function recNote(m, v, on){
+  const c = rec.cur;
+  if (!c) return;
+  const b = (ac.currentTime - c.t0) / c.beat;
+  if (on){
+    if (b < -0.3 || c.pending[m]) return;
+    c.pending[m] = { s: Math.max(0, b), v };
+  } else {
+    const p = c.pending[m];
+    if (!p) return;
+    delete c.pending[m];
+    c.notes.push({ n: m, v: p.v, s: r3(p.s), d: r3(Math.max(0.05, b - p.s)) });
+  }
+}
+function recTick(){
+  const c = rec.cur;
+  if (!c) return;
+  const b = (ac.currentTime - c.t0) / c.beat, total = c.bars * 4;
+  const st = c.el.querySelector(".recstat");
+  st.textContent = b < 0 ? "Count-in: " + Math.ceil(-b) : "Recording: bar " + Math.min(c.bars, Math.floor(b / 4) + 1) + " of " + c.bars;
+  const open = Object.keys(c.pending).map(k => ({ n: +k, s: c.pending[k].s, d: Math.max(0.05, b - c.pending[k].s) }));
+  drawRoll(c.el.querySelector(".roll"), { bars: c.bars, notes: c.notes.concat(open) }, b);
+  if (b >= total){ recStop(); return; }
+  rec.raf = requestAnimationFrame(recTick);
+}
+function recStop(){
+  const c = rec.cur;
+  if (!c) return;
+  rec.cur = null;
+  cancelAnimationFrame(rec.raf);
+  c.metro.stop();
+  activeStops.delete(recStop);
+  const end = Math.min(c.bars * 4, (ac.currentTime - c.t0) / c.beat);
+  Object.keys(c.pending).forEach(k => c.notes.push({ n: +k, v: c.pending[k].v, s: r3(c.pending[k].s), d: r3(Math.max(0.05, end - c.pending[k].s)) }));
+  if (c.notes.length){
+    c.notes.sort((a, b) => a.s - b.s);
+    S.subs[c.key] = { kind: "midi", bpm: c.bpm, bars: c.bars, notes: c.notes, at: Date.now() };
+    save();
+    toast("Recording saved");
+  } else {
+    toast("No notes heard. Play a key during the take and try again.");
+  }
+  if (c.el.isConnected){ renderSlot(c.n, c.s); updateAssignCount(c.n); }
+}
+function recPlay(n, s, el){
+  const v = S.subs[subKey(n, s.id)];
+  if (!v) return;
+  const btn = el.querySelector('[data-act="play"]');
+  if (btn.dataset.on){ stopAll(); return; }
+  stopAll();
+  const a = audioCtx(), beat = 60 / v.bpm, t0 = a.currentTime + 0.1, total = v.bars * 4;
+  const bus = a.createGain(); bus.connect(master);
+  v.notes.forEach(x => playNote(x.n, 0.1 + x.s * beat, Math.max(0.3, x.d * beat + 0.2), Math.max(0.2, x.v / 127), bus));
+  const cv = el.querySelector(".roll");
+  let raf = 0;
+  const stop = () => {
+    cancelAnimationFrame(raf); bus.disconnect(); activeStops.delete(stop);
+    drawRoll(cv, v, null); delete btn.dataset.on; btn.textContent = "Play";
+  };
+  const tick = () => {
+    const b = (a.currentTime - t0) / beat;
+    if (b >= total + 1){ stop(); return; }
+    drawRoll(cv, v, b);
+    raf = requestAnimationFrame(tick);
+  };
+  btn.dataset.on = "1"; btn.textContent = "Stop";
+  activeStops.add(stop);
+  tick();
+}
+function buildMidi(notes, bpm, ch){
+  const TPQ = 480, ev = [];
+  notes.forEach(x => {
+    const on = Math.round(x.s * TPQ);
+    ev.push([on, 1, x.n, x.v]);
+    ev.push([on + Math.max(10, Math.round(x.d * TPQ)), 0, x.n, 0]);
+  });
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7) > 0) b.unshift((n & 0x7f) | 0x80); return b; };
+  const mpq = Math.round(60000000 / bpm);
+  const tr = [0x00, 0xFF, 0x51, 0x03, (mpq >> 16) & 255, (mpq >> 8) & 255, mpq & 255];
+  let last = 0;
+  ev.forEach(e => {
+    tr.push(...vlq(e[0] - last)); last = e[0];
+    tr.push(e[1] ? 0x90 | ch : 0x80 | ch, e[2], e[1] ? Math.max(1, Math.min(127, e[3])) : 0);
+  });
+  tr.push(0x00, 0xFF, 0x2F, 0x00);
+  const len = tr.length;
+  const bytes = [0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,TPQ >> 8,TPQ & 255, 0x4d,0x54,0x72,0x6b,(len >> 24) & 255,(len >> 16) & 255,(len >> 8) & 255,len & 255].concat(tr);
+  return new Blob([new Uint8Array(bytes)], { type: "audio/midi" });
+}
+
+/* live input from the on-screen keys and the computer keyboard */
+function liveOn(m, v){
+  playNote(m, 0, 1.4, v / 127);
+  const k = miniKey(m);
+  if (k) k.classList.add("pressed");
+  recNote(m, v, true);
+}
+function liveOff(m){
+  const k = miniKey(m);
+  if (k) k.classList.remove("pressed");
+  recNote(m, 0, false);
+}
+const held = {}, ckDown = {};
+const CK = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12 };
+document.addEventListener("pointerdown", e => {
+  const k = e.target.closest("#instr .key");
+  if (!k) return;
+  e.preventDefault();
+  audioCtx();
+  const m = Number(k.dataset.midi);
+  held[e.pointerId] = m;
+  liveOn(m, 90);
+});
+const releasePointer = e => {
+  const m = held[e.pointerId];
+  if (m == null) return;
+  delete held[e.pointerId];
+  liveOff(m);
+};
+document.addEventListener("pointerup", releasePointer);
+document.addEventListener("pointercancel", releasePointer);
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("instr") || $("view-week").hidden) return;
+  const t = e.target;
+  if (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === "INPUT" && !["checkbox", "range", "file"].includes(t.type))) return;
+  const off = CK[e.key.toLowerCase()];
+  if (off == null || ckDown[e.code] != null) return;
+  audioCtx();
+  ckDown[e.code] = 60 + off;
+  liveOn(60 + off, 95);
+});
+document.addEventListener("keyup", e => {
+  const m = ckDown[e.code];
+  if (m == null) return;
+  delete ckDown[e.code];
+  liveOff(m);
+});
+
+/* drum sequencer */
+const blank16 = "0".repeat(16);
+const defaultDrum = s => ({ kind: "drums", bpm: s.bpm || 85, swing: s.swing || 50, rows: { kick: blank16, snare: blank16, hat: blank16 } });
+function drumState(n, s){
+  const k = subKey(n, s.id);
+  if (!S.subs[k]) S.subs[k] = defaultDrum(s);
+  return S.subs[k];
+}
+function drumsHTML(v){
+  const has = Object.values(v.rows).some(r => r.indexOf("1") >= 0);
+  return '<div class="drums"><div class="row">' +
+    '<label class="field">Tempo<input class="num-in" type="number" min="40" max="200" value="' + v.bpm + '" data-act="bpm"></label>' +
+    '<label class="field"><span>Swing <b class="swv">' + v.swing + '%</b></span><input type="range" min="50" max="75" value="' + v.swing + '" data-act="swing"></label></div>' +
+    DRUM_ROWS.map(r => '<div class="drow"><span class="dl">' + r[1] + '</span><div class="steps">' +
+      [...v.rows[r[0]]].map((c, i) => '<button class="step' + (c === "1" ? " on" : "") + '" data-act="step" data-row="' + r[0] + '" data-i="' + i + '" aria-pressed="' + (c === "1") + '" aria-label="' + r[1] + ' step ' + (i + 1) + '"></button>').join("") +
+      '</div></div>').join("") +
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="seq">Play</button>' +
+    '<button class="btn" data-act="starter">Load starter</button>' +
+    '<button class="btn" data-act="dldrum"' + (has ? "" : " disabled") + '>Download .mid</button>' +
+    '<button class="btn danger" data-act="remove">Clear</button></div></div>';
+}
+let noiseBuf = null;
+function noiseBuffer(a){
+  if (!noiseBuf){
+    noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+function drumHit(id, t){
+  const a = audioCtx();
+  if (!a) return;
+  const out = a.createGain(); out.connect(directOut);
+  if (id === "kick"){
+    const o = a.createOscillator();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    out.gain.setValueAtTime(1, t); out.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.connect(out); o.start(t); o.stop(t + 0.45);
+    return;
+  }
+  const src = a.createBufferSource(); src.buffer = noiseBuffer(a);
+  const f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = id === "hat" ? 7000 : 1800;
+  const g = a.createGain(), len = id === "hat" ? 0.05 : 0.2;
+  g.gain.setValueAtTime(id === "hat" ? 0.35 : 0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
+  if (id === "snare"){
+    const o = a.createOscillator(); o.type = "triangle"; o.frequency.value = 190;
+    const og = a.createGain(); og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.14);
+  }
+}
+function seqToggle(n, s, el){
+  const key = subKey(n, s.id), btn = el.querySelector('[data-act="seq"]');
+  if (btn.dataset.on){ stopAll(); return; }
+  stopAll();
+  drumState(n, s);
+  const a = audioCtx(), timers = [];
+  let step = 0, next = a.currentTime + 0.1;
+  const mark = idx => {
+    el.querySelectorAll(".step.now").forEach(x => x.classList.remove("now"));
+    el.querySelectorAll('.step[data-i="' + idx + '"]').forEach(x => x.classList.add("now"));
+  };
+  const tick = () => {
+    const v = S.subs[key];
+    if (!v) return;
+    const sd = 60 / v.bpm / 4;
+    while (next < a.currentTime + 0.12){
+      const idx = step % 16, t = next + (idx % 2 ? (2 * v.swing / 100 - 1) * sd : 0);
+      DRUM_ROWS.forEach(r => { if (v.rows[r[0]][idx] === "1") drumHit(r[0], t); });
+      timers.push(setTimeout(() => mark(idx), Math.max(0, (t - a.currentTime) * 1000)));
+      next += sd; step++;
+    }
+  };
+  tick();
+  const id = setInterval(tick, 25);
+  btn.dataset.on = "1"; btn.textContent = "Stop";
+  const stop = () => {
+    clearInterval(id); timers.forEach(clearTimeout); activeStops.delete(stop);
+    el.querySelectorAll(".step.now").forEach(x => x.classList.remove("now"));
+    delete btn.dataset.on; btn.textContent = "Play";
+  };
+  activeStops.add(stop);
+}
+function drumNotes(v){
+  const notes = [];
+  DRUM_ROWS.forEach(r => [...v.rows[r[0]]].forEach((c, i) => {
+    if (c === "1") notes.push({ n: r[2], v: 100, s: i * 0.25 + (i % 2 ? (2 * v.swing / 100 - 1) * 0.25 : 0), d: 0.1 });
+  }));
+  return notes;
+}
+
+/* file and event handling */
+async function handleFile(c, f){
+  if (!f) return;
+  const { n, s } = c, key = subKey(n, s.id);
+  if (s.kind === "audio" && !(f.type.startsWith("audio/") || /\.(wav|mp3|ogg|m4a|flac|aac)$/i.test(f.name))){ toast("Choose an audio file: WAV, MP3, OGG or M4A."); return; }
+  if (s.kind === "image" && !f.type.startsWith("image/")){ toast("Choose an image file, like a PNG or JPG screenshot."); return; }
+  const max = s.kind === "audio" ? 80 : 15;
+  if (f.size > max * 1048576){ toast("That file is over " + max + " MB. Export a smaller one and try again."); return; }
+  try { await dbPut(key, f); }
+  catch (err){ toast("This browser couldn't store the file. Private windows often block this, so try a normal window."); return; }
+  const old = S.subs[key];
+  delete decoded[key];
+  S.subs[key] = { kind: s.kind, name: f.name, size: f.size, type: f.type, at: Date.now(), bpm: old && old.bpm };
+  save();
+  if (viewWeek === n){ stopAll(); renderSlot(n, s); updateAssignCount(n); }
+  toast("Submitted " + f.name);
+}
+async function removeSub(c){
+  const { n, s, el } = c, key = subKey(n, s.id);
+  if (!confirm("Remove this submission?")) return;
+  stopAll();
+  delete S.subs[key]; save();
+  if (s.kind === "audio" || s.kind === "image"){ try { await dbDel(key); } catch (e) {} delete decoded[key]; }
+  renderSlot(n, s); updateAssignCount(n);
+}
+function ctx(e){
+  const el = e.target.closest("#assign .slot");
+  if (!el) return null;
+  const s = ASSIGN[viewWeek].slots.find(x => x.id === el.dataset.slot);
+  return s ? { n: viewWeek, s, el } : null;
+}
+$("view-week").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || !b.closest("#assign")) return;
+  const act = b.dataset.act;
+  if (act === "midiconnect"){ connectMidi(); return; }
+  if (act === "mixplay"){ audioCtx(); mixToggle(); return; }
+  const c = ctx(e);
+  if (!c) return;
+  const key = subKey(c.n, c.s.id);
+  if (act === "remove") removeSub(c);
+  else if (act === "loop") loopToggle(c.n, c.s, c.el);
+  else if (act === "rec") recToggle(c.n, c.s, c.el);
+  else if (act === "play") recPlay(c.n, c.s, c.el);
+  else if (act === "dlmidi"){ const v = S.subs[key]; if (v) download(buildMidi(v.notes, v.bpm, 0), "week" + c.n + "-" + c.s.id + ".mid"); }
+  else if (act === "seq") seqToggle(c.n, c.s, c.el);
+  else if (act === "dldrum"){ const v = S.subs[key]; if (v) download(buildMidi(drumNotes(v), v.bpm, 9), "week" + c.n + "-" + c.s.id + "-drums.mid"); }
+  else if (act === "starter"){
+    stopAll();
+    const v = drumState(c.n, c.s);
+    v.rows = Object.assign({}, c.s.starter); v.swing = c.s.swing || v.swing;
+    save(); renderSlot(c.n, c.s); updateAssignCount(c.n);
+  }
+  else if (act === "step"){
+    const v = drumState(c.n, c.s), row = b.dataset.row, i = Number(b.dataset.i), arr = [...v.rows[row]];
+    arr[i] = arr[i] === "1" ? "0" : "1";
+    v.rows[row] = arr.join(""); save();
+    b.classList.toggle("on", arr[i] === "1"); b.setAttribute("aria-pressed", String(arr[i] === "1"));
+    if (arr[i] === "1" && !c.el.querySelector('[data-act="seq"]').dataset.on){ audioCtx(); drumHit(row, ac.currentTime); }
+    setBadge(c.el, slotDone(c.n, c.s)); updateAssignCount(c.n);
+  }
+});
+$("view-week").addEventListener("change", e => {
+  const inp = e.target;
+  if (inp.dataset.act !== "file") return;
+  const c = ctx(e);
+  if (c) handleFile(c, inp.files[0]);
+  inp.value = "";
+});
+const textTimers = {};
+$("view-week").addEventListener("input", e => {
+  const t = e.target, act = t.dataset.act;
+  if (!act || !t.closest("#assign")) return;
+  if (act === "mixslide"){ mixApply(t.value / 100); return; }
+  const c = ctx(e);
+  if (!c) return;
+  const key = subKey(c.n, c.s.id);
+  if (act === "text"){
+    const val = t.value;
+    clearTimeout(textTimers[key]);
+    textTimers[key] = setTimeout(() => {
+      if (val.trim()) S.subs[key] = { kind: "text", text: val, at: Date.now() }; else delete S.subs[key];
+      save();
+      setBadge(c.el, slotDone(c.n, c.s)); updateAssignCount(c.n);
+      const sv = c.el.querySelector(".saved"); if (sv) sv.textContent = "Saved";
+    }, 400);
+  } else if (act === "swing"){
+    const v = drumState(c.n, c.s);
+    v.swing = Number(t.value); save();
+    c.el.querySelector(".swv").textContent = v.swing + "%";
+  } else if (act === "bpm" && c.s.kind === "drums"){
+    const v = drumState(c.n, c.s);
+    v.bpm = clampBpm(t.value); save();
+  } else if (act === "loopbpm"){
+    const v = S.subs[key], d = decoded[key];
+    if (!v || !d) return;
+    v.bpm = clampBpm(t.value); save();
+    c.el.querySelector(".loopmsg").textContent = loopMsg(d.buf, v.bpm);
   }
 });
 
