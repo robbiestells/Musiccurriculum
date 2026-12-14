@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lofi Practice Room</title>
+<meta name="description" content="A 12-week course tracker for composing lofi and video game music in Ableton Live 12 with a Launchkey 37.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1B1834;
+  --surface:#241F45;
+  --surface-2:#2E2856;
+  --text:#F3EADB;
+  --muted:#B5ABCB;
+  --lamp:#F4B860;
+  --sage:#9CC5A1;
+  --rose:#E7899F;
+  --line:rgba(243,234,219,.12);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg) radial-gradient(900px 520px at 8% -8%, rgba(244,184,96,.16), transparent 62%) no-repeat;
+  color:var(--text);
+  font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;
+  min-height:100vh;
+}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px;border-radius:6px}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+
+/* Header */
+header{padding:40px 0 20px}
+h1{font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;letter-spacing:-.03em}
+.sub{color:var(--muted);margin:10px 0 24px;max-width:52ch}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px}
+.stat{display:flex;align-items:baseline;gap:8px}
+.stat b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.95rem}
+
+/* Tabs */
+nav.tabs{position:sticky;top:0;z-index:10;background:rgba(27,24,52,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-bottom:28px}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{background:none;border:0;padding:14px 12px 12px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-weight:700}
+nav.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--lamp)}
+.view[hidden]{display:none}
+main{padding-bottom:80px}
+
+/* Week view */
+.week-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;color:var(--muted);font-size:.95rem}
+.week-nav button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem}
+.week-nav button:disabled{opacity:.35;cursor:default}
+.week h2{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em}
+.goal{font-size:1.1rem;margin:10px 0 18px;max-width:60ch}
+.jump{background:none;border:0;color:var(--lamp);text-decoration:underline;padding:0;margin-bottom:14px}
+.bar{height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--lamp);border-radius:999px;transition:width .3s ease}
+.bar.complete span{background:var(--sage)}
+.bar-label{color:var(--muted);font-size:.9rem;margin:6px 0 22px}
+.tasks{list-style:none;margin:0 0 32px;padding:0;display:grid;gap:10px}
+.task label{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;position:relative}
+.task input{position:absolute;opacity:0;width:1px;height:1px}
+.box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--muted);margin-top:2px;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.task input:checked + .box{background:var(--sage);border-color:var(--sage)}
+.task input:checked + .box::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.task input:focus-visible + .box{outline:3px solid var(--lamp);outline-offset:2px}
+.tx strong{display:block}
+.detail{display:block;color:var(--muted);font-size:.95rem;margin-top:2px}
+.task.done strong{color:var(--muted)}
+.week h3{font-size:1.2rem;font-weight:700;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.95rem}
+.chip:hover{border-color:var(--lamp)}
+textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;resize:vertical;line-height:1.5}
+.saved{color:var(--muted);font-size:.85rem;min-height:1.3em;margin-top:6px}
+.week-done{background:rgba(156,197,161,.14);border:1px solid rgba(156,197,161,.4);border-radius:14px;padding:12px 16px;margin-bottom:22px}
+
+/* Curriculum view */
+.phase{margin-bottom:36px}
+.phase h2{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+.phase p{color:var(--muted);margin:6px 0 14px;max-width:60ch}
+.weeks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.wk{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.wk:hover{border-color:rgba(244,184,96,.5)}
+.dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;border:2px solid var(--muted);color:var(--muted)}
+.wk.current .dot{border-color:var(--lamp);color:var(--lamp)}
+.wk.complete .dot{background:var(--sage);border-color:var(--sage);color:var(--bg)}
+.wk .t{flex:1;font-weight:700}
+.wk .f{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+
+/* Practice view */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+.card h2{font-size:1.35rem;font-weight:700;margin-bottom:6px}
+.card .hint{color:var(--muted);margin:0 0 16px}
+.timer-face{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(3.4rem,14vw,5rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.segs{display:flex;gap:8px;margin:16px 0 8px}
+.seg{flex:1;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:.9rem;color:var(--muted)}
+.seg.active{background:var(--lamp);color:var(--bg);font-weight:700}
+.seg.past{color:var(--sage)}
+.seg-tip{min-height:3em;margin:6px 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700}
+.btn.primary{background:var(--lamp);color:var(--bg);border-color:var(--lamp)}
+.btn.danger{color:var(--rose)}
+.btn:hover{border-color:var(--lamp)}
+.num-in{width:90px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.today{font-size:1.1rem;margin:0 0 14px}
+.today b{font-variant-numeric:tabular-nums}
+.goal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted)}
+.goal-row select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.heat-wrap{overflow-x:auto;padding-bottom:4px}
+.heat{display:grid;grid-template-rows:repeat(7,16px);grid-auto-flow:column;grid-auto-columns:16px;gap:4px}
+.cell{border-radius:4px;background:var(--surface-2)}
+.cell.l1{background:rgba(244,184,96,.3)}
+.cell.l2{background:rgba(244,184,96,.55)}
+.cell.l3{background:rgba(244,184,96,.8)}
+.cell.l4{background:var(--lamp)}
+.cell.today-cell{outline:2px solid var(--text);outline-offset:1px}
+.cell.future{background:transparent;border:1px dashed var(--line)}
+.legend{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;margin-top:10px}
+.legend .cell{width:14px;height:14px;display:inline-block}
+
+/* Keyboard view */
+.kb-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+.field{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+.field select{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);font-size:1rem}
+.pattern{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.8rem,6vw,2.4rem);font-weight:800;letter-spacing:-.02em;margin:4px 0 4px}
+.pattern-notes{color:var(--muted);margin:0 0 18px}
+.kb-scroll{overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.kb{position:relative;height:190px;min-width:640px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.key{position:absolute;top:0;border:0;padding:0;display:flex;align-items:flex-end;justify-content:center;font-size:.72rem;font-weight:700}
+.key.white{height:100%;background:#EFE6D6;color:#5A5070;border-right:1px solid var(--bg);border-radius:0 0 8px 8px;padding-bottom:8px}
+.key.black{height:62%;background:#2E2745;border:1px solid #120F24;border-radius:0 0 6px 6px;z-index:2;color:transparent}
+.key.white.in{background:#F7D9A6}
+.key.black.in{background:#B98436}
+.key.white.root{background:var(--lamp);color:var(--bg)}
+.key.black.root{background:var(--lamp)}
+.key.pressed{background:var(--sage)!important}
+.key.outside{background:var(--rose)!important}
+.midi-box{margin-top:22px}
+.midi-status{color:var(--muted);margin:10px 0 0}
+.feedback{min-height:1.6em;font-weight:700;margin-top:10px}
+.feedback.good{color:var(--sage)}
+.feedback.bad{color:var(--rose)}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.check input{width:18px;height:18px;accent-color:var(--lamp)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Lofi Practice Room</h1>
+  <p class="sub">Twelve weeks of Ableton Live 12, the Launchkey 37, and game music theory. Tick off lessons, log your practice, and play scales on the keyboard.</p>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="statProgress">0%</b><span>of the course done</span></div>
+    <div class="stat"><b id="statStreak">0</b><span>day practice streak</span></div>
+    <div class="stat"><b id="statWeek">0h</b><span id="statWeekLabel">practiced this week</span></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap" role="tablist">
+    <button role="tab" data-view="week" aria-selected="true">This week</button>
+    <button role="tab" data-view="course" aria-selected="false">Curriculum</button>
+    <button role="tab" data-view="practice" aria-selected="false">Practice</button>
+    <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="view" id="view-week" aria-label="This week"></section>
+
+  <section class="view" id="view-course" aria-label="Curriculum" hidden></section>
+
+  <section class="view" id="view-practice" aria-label="Practice" hidden>
+    <div class="card">
+      <h2>Daily warm-up</h2>
+      <p class="hint" id="warmScale">15 minutes on the Launchkey.</p>
+      <div class="timer-face" id="timerFace" aria-live="off">15:00</div>
+      <div class="segs" id="segs"></div>
+      <p class="seg-tip" id="segTip"></p>
+      <div class="row">
+        <button class="btn primary" id="timerStart">Start</button>
+        <button class="btn" id="timerSkip">Next part</button>
+        <button class="btn" id="timerReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Practice log</h2>
+      <p class="today">Today: <b id="todayMin">0</b> minutes</p>
+      <div class="row">
+        <button class="btn" data-add="15">Add 15 min</button>
+        <button class="btn" data-add="30">Add 30 min</button>
+        <button class="btn" data-add="60">Add 1 hour</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="sr" for="customMin">Minutes</label>
+        <input class="num-in" id="customMin" type="number" min="1" max="600" placeholder="Minutes">
+        <button class="btn" id="addCustom">Add</button>
+        <button class="btn danger" id="removeToday">Clear today</button>
+      </div>
+      <div class="goal-row">
+        <label for="goalSel">Weekly goal</label>
+        <select id="goalSel">
+          <option value="3">3 hours</option>
+          <option value="4">4 hours</option>
+          <option value="5">5 hours</option>
+        </select>
+      </div>
+      <div style="margin-top:12px">
+        <div class="bar" id="goalBar"><span></span></div>
+        <p class="bar-label" id="goalLabel" style="margin-bottom:0"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Last 12 weeks</h2>
+      <p class="hint">Each square is a day, Monday at the top.</p>
+      <div class="heat-wrap"><div class="heat" id="heat" role="img" aria-label="Practice minutes per day for the last 12 weeks"></div></div>
+      <div class="legend">Less <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More</div>
+    </div>
+
+    <div class="card">
+      <h2>Back up your progress</h2>
+      <p class="hint">Progress is saved in this browser. Export a backup to move it to another device or browser.</p>
+      <div class="row">
+        <button class="btn" id="exportBtn">Export backup</button>
+        <button class="btn" id="importBtn">Import backup</button>
+        <button class="btn danger" id="resetBtn">Reset all progress</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-keys" aria-label="Keyboard" hidden>
+    <div class="kb-controls">
+      <label class="field">Root
+        <select id="rootSel"></select>
+      </label>
+      <label class="field">Scale or chord
+        <select id="typeSel"></select>
+      </label>
+      <button class="btn primary" id="playPattern">Play it</button>
+    </div>
+    <p class="pattern" id="patternName">C major scale</p>
+    <p class="pattern-notes" id="patternNotes"></p>
+    <div class="kb-scroll"><div class="kb" id="kb" aria-label="37-key keyboard, C3 to C6"></div></div>
+    <p class="feedback" id="feedback" aria-live="polite"></p>
+
+    <div class="card midi-box">
+      <h2>Play along on your Launchkey</h2>
+      <p class="hint">Connect over USB and the keys you press light up here: green when they fit the scale or chord, pink when they don't. Works in Chrome or Edge. On Windows, close Live first, since only one app can use the Launchkey at a time.</p>
+      <div class="row">
+        <button class="btn primary" id="midiBtn">Connect Launchkey</button>
+        <label class="check"><input type="checkbox" id="midiSound" checked> Play sound in the browser</label>
+      </div>
+      <p class="midi-status" id="midiStatus">Not connected.</p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="wrap">This page needs JavaScript to track your progress.</p></noscript>
+
+<script>
+"use strict";
+
+/* ---------- Course content ---------- */
+const PHASES = [
+  { name: "Phase 1: Foundations", weeks: [1,2,3,4],
+    outcome: "Navigate Live, play and record on the Launchkey, and build an 8-bar loop with drums, chords, bass and melody." },
+  { name: "Phase 2: The lofi sound", weeks: [5,6,7,8],
+    outcome: "Finish a 1-2 minute lofi track with warm keys, dusty drums, jazzy chords and a basic mix." },
+  { name: "Phase 3: Video game music", weeks: [9,10,11,12],
+    outcome: "Build an adaptive lofi track with three intensity layers, playing in a Unity test scene." }
+];
+
+const WEEKS = [
+  { n:1, title:"Getting around", goal:"Record a melody on the Launchkey and loop it in Live.",
+    warm:"C major scale",
+    tasks:[
+      ["Set up Live and the Launchkey","Update to the latest Live 12. In Preferences > Link, Tempo & MIDI, choose the Launchkey MK4 control surface with its DAW ports and turn on Track for its main input. Pick an ASIO driver under Audio."],
+      ["Learn the two views","Press Tab to switch between Session view (clips to jam with) and Arrangement view (a timeline). Explore Sounds, Drums, Instruments and Audio Effects in the browser."],
+      ["Theory: notes and the C major scale","C sits left of each pair of black keys. The major scale steps are whole, whole, half, whole, whole, whole, half. Try the octave buttons."],
+      ["Record your first clip","Drag a piano from Sounds > Piano & Keys onto a MIDI track. Set 85 BPM, turn on the metronome with a 1-bar count-in, arm the track, and record the scale up and down."],
+      ["Edit in the piano roll","Double-click the clip, drag a wrong note to fix it, and try quantizing with Ctrl+U."],
+      ["Drills","Do the warm-up 4-5 days this week. Record the scale three times: slow, medium, and both hands an octave apart."],
+      ["Assignment: a 4-bar melody","Write a 4-bar melody using only C major notes and loop it. Record a variation in a second clip and launch them from the pads."],
+      ["Check in with Claude","Send a screenshot of your Session view with both clips for feedback."]
+    ],
+    explore:[["C major scale",0,"major"],["C major chord",0,"maj"]] },
+
+  { n:2, title:"Rhythm and drums", goal:"Build swung lofi drum patterns and finger-drum them on the pads.",
+    warm:"C major scale",
+    tasks:[
+      ["Load a drum kit","Drag a kit from the Chop and Swing pack into a Drum Rack. Switch the Launchkey pads to drum mode."],
+      ["Theory: rhythm basics","Learn note values from whole notes to 16ths. In 4/4, the classic backbeat puts the kick on 1 and 3 and the snare on 2 and 4."],
+      ["Finger-drum a beat","At 85 BPM with the metronome, play kick, snare and hats on the pads and record 4 bars."],
+      ["Quantize and swing","Quantize your take, then drag a swing groove from the Groove Pool onto the clip. Try MPC 16 Swing between 58 and 62."],
+      ["Humanize the hats","Vary hi-hat velocities in the clip so the beat breathes."],
+      ["Assignment: three patterns","Build a straight pattern, a swung pattern, and a half-time pattern."],
+      ["Check in with Claude","Send screenshots of the three drum clips."]
+    ],
+    explore:[["C major scale",0,"major"]] },
+
+  { n:3, title:"Chords", goal:"Play and record a chord progression in three keys.",
+    warm:"C, F and G major triads",
+    tasks:[
+      ["Theory: triads","Stack every other scale note: 1, 3 and 5. A major triad has 4 half steps from root to third; a minor triad has 3."],
+      ["Theory: 7th chords","Add the 7th for maj7, m7 and dominant 7 chords. Learn the ii-V-I: Dm7, G7, Cmaj7."],
+      ["Edit chords in the piano roll","Draw chords, adjust note lengths and velocities, and copy clips to new scenes."],
+      ["Try Scale and Chord modes","Use the Launchkey's Scale mode to stay in key and Chord mode to trigger chords with one finger. Then play the same chords by hand."],
+      ["Drills","Play the ii-V-I in C, F and G every warm-up."],
+      ["Assignment: one progression, three keys","Write a 4-chord progression and record it in C, F and G as separate clips."],
+      ["Check in with Claude","Send the three clips or a screenshot of the piano roll."]
+    ],
+    explore:[["C major",0,"maj"],["A minor",9,"min"],["Dm7",2,"m7"],["G7",7,"dom7"],["Cmaj7",0,"maj7"]] },
+
+  { n:4, title:"Bass and melody", goal:"Finish your first 8-bar loop with drums, chords, bass and melody.",
+    warm:"C major and A minor pentatonic",
+    tasks:[
+      ["Write a bass line","Follow your chord roots an octave or two down. Start with one note per chord, then add a passing note."],
+      ["Theory: pentatonic scales","The 5-note major and minor pentatonic scales have no clashing notes, so melodies always sound safe."],
+      ["Write a melody","Use call and response: a 2-bar phrase that asks, and a 2-bar phrase that answers."],
+      ["Mix the basics","Balance volume and pan so every part is audible."],
+      ["Jam with clip launching","Launch your Session clips from the pads to try different combinations."],
+      ["Phase project: an 8-bar loop","Combine drums, chords, bass and melody into one loop you like."],
+      ["Check in with Claude","Send a screenshot of the Session view and describe the vibe you were going for."]
+    ],
+    explore:[["C major pentatonic",0,"majpent"],["A minor pentatonic",9,"minpent"]] },
+
+  { n:5, title:"Instruments and sounds", goal:"Build a lofi template with warm sounds you can reuse.",
+    warm:"Fmaj7 and Em7",
+    tasks:[
+      ["Install free plugins","Install Spitfire LABS and add its VST3 folder in Preferences > Plug-ins. Try the soft piano and keys."],
+      ["Explore Simpler","Drop a sample into Simpler and play it up and down the keyboard."],
+      ["Explore Drift","Make a warm pad or bass by lowering the filter cutoff and softening the attack."],
+      ["Map the encoders","Map Launchkey encoders to synth controls, tweak live, and save a preset."],
+      ["Theory: timbre","Notice why soft attacks, warm low-passed tones and muted drums feel calm."],
+      ["Assignment: a lofi template","Set up keys, bass, drums, a texture track and a reverb return, then save it as a template."],
+      ["Check in with Claude","Send a screenshot of your template."]
+    ],
+    explore:[["Fmaj7",5,"maj7"],["Em7",4,"m7"],["Cmaj7",0,"maj7"]] },
+
+  { n:6, title:"Texture and effects", goal:"Give your week 4 loop a dusty, warm lofi treatment.",
+    warm:"A minor pentatonic",
+    tasks:[
+      ["Shape with EQ Eight","Cut lows on keys and pads, and roll off highs around 8-10 kHz for a vintage feel."],
+      ["Add warmth","Try Auto Filter and Saturator on keys and drums."],
+      ["Build space","Put Reverb and Delay on return tracks and set send amounts per track."],
+      ["Add tape and vinyl","Install Chow Tape Model and iZotope Vinyl for wobble and crackle."],
+      ["Theory: depth","Decide what sits up front and what sits in the background of your mix."],
+      ["Assignment: lofi makeover","Turn your week 4 loop into a lofi version using effects only."],
+      ["Check in with Claude","Send before and after screenshots of your device chains."]
+    ],
+    explore:[["A minor pentatonic",9,"minpent"],["A minor scale",9,"minor"]] },
+
+  { n:7, title:"Jazz harmony", goal:"Write a jazzy lofi progression with smooth voice leading.",
+    warm:"Dm9 and Cmaj9",
+    tasks:[
+      ["Theory: 9th chords","Add the 9th to maj7 and m7 chords to get the soft, open lofi sound."],
+      ["Theory: voice leading","Move each note the shortest distance to the next chord."],
+      ["Theory: Dorian mode","Play D to D on the white keys. Its raised 6th gives a dreamy minor sound."],
+      ["Theory: borrowed chords","In C major, swap F for F minor and hear the bittersweet shift."],
+      ["Record with feel","Play chords live and keep some timing and velocity variation instead of fully quantizing."],
+      ["Assignment: a lofi progression","Write 4 chords using 9ths and smooth voice leading."],
+      ["Check in with Claude","Send the chord clip or list the chords you used."]
+    ],
+    explore:[["Dm9",2,"m9"],["Cmaj9",0,"maj9"],["F minor",5,"min"],["D Dorian",2,"dorian"]] },
+
+  { n:8, title:"Arrangement and mixing", goal:"Finish and export a complete 1-2 minute lofi track.",
+    warm:"A natural minor scale",
+    tasks:[
+      ["Theory: song structure","Plan an intro, A and B sections, a breakdown and an outro."],
+      ["Move to Arrangement view","Record your Session clips into the Arrangement timeline."],
+      ["Automate","Add filter sweeps and volume fades so the track evolves."],
+      ["Gain stage","Keep master peaks around -6 dB before the limiter."],
+      ["Build a master chain","Add light EQ, compression and a Limiter on the master."],
+      ["Phase project: a full track","Finish a 1-2 minute lofi track and export it."],
+      ["Check in with Claude","Send a screenshot of the arrangement and describe each section."]
+    ],
+    explore:[["A minor scale",9,"minor"],["C major scale",0,"major"]] },
+
+  { n:9, title:"How game music works", goal:"Learn what makes music work in games by breaking down real soundtracks.",
+    warm:"D Dorian",
+    tasks:[
+      ["Theory: loops vs linear","Compare looping background music with linear cues that play once."],
+      ["Theory: motifs","Learn how short melodic ideas represent a place, character or mood."],
+      ["Theory: rhythm game music","Games like Melatonin need a steady, clear pulse players can lock onto."],
+      ["Analyze a reference in Live","Drag a track into Live, warp it, and find its tempo and key."],
+      ["Assignment: three breakdowns","Break down 3 game tracks: tempo, key, instruments and loop length."],
+      ["Check in with Claude","Share your breakdowns and what you want to borrow."]
+    ],
+    explore:[["D Dorian",2,"dorian"],["A minor pentatonic",9,"minpent"]] },
+
+  { n:10, title:"Seamless loops", goal:"Make a loop that repeats in Unity with no click or gap.",
+    warm:"C major pentatonic",
+    tasks:[
+      ["Loop to exact bars","Set loop braces to exactly 8 or 16 bars."],
+      ["Handle reverb tails","Render the tail and fold it onto the start of the loop so the repeat is smooth."],
+      ["Export","Export Audio as WAV, and OGG for smaller files."],
+      ["Theory: loop fatigue","Use phrase lengths that loop naturally and add small variations so repeats don't tire the player."],
+      ["Set up in Unity","Import the file, use Streaming load type for long tracks, and turn on Loop on the AudioSource."],
+      ["Assignment: a 16-bar loop","Make a 16-bar loop and play it in Unity for a few minutes to listen for seams."],
+      ["Check in with Claude","Tell me where any seam or click happens and we'll fix it."]
+    ],
+    explore:[["C major pentatonic",0,"majpent"]] },
+
+  { n:11, title:"Adaptive music", goal:"Export three layers and crossfade them from gameplay in Unity.",
+    warm:"A natural minor scale",
+    tasks:[
+      ["Theory: two adaptive techniques","Vertical layering adds or removes parts. Horizontal re-sequencing switches between sections. Stingers are short one-off cues."],
+      ["Plan your layers","Group parts into calm, active and intense, staying inside Intro's 16 tracks."],
+      ["Export synced stems","Export every layer at the same length and start point."],
+      ["Crossfade in Unity","Play the stems together on separate AudioSources and fade their volumes from a game variable in C#."],
+      ["Assignment: three stems","Get calm, active and intense stems crossfading in a Unity scene."],
+      ["Check in with Claude","Share your C# script and how the transitions feel."]
+    ],
+    explore:[["A minor scale",9,"minor"],["Am7",9,"m7"]] },
+
+  { n:12, title:"Capstone", goal:"Build an adaptive lofi track that responds to a game variable.",
+    warm:"Your favorite progression so far",
+    tasks:[
+      ["Pick a motif","Choose a short melodic idea to build the track around."],
+      ["Plan on paper","Sketch the layers and transitions before you open Live."],
+      ["Produce three layers","Write the track with calm, active and intense layers."],
+      ["Wire it up","Connect the layers to a game variable in a Unity test scene."],
+      ["Save your workflow","Save your template and notes for future projects."],
+      ["Capstone done","Play the scene and listen to the music respond."],
+      ["Check in with Claude","Share a description or video and plan what to learn next."]
+    ],
+    explore:[["D Dorian",2,"dorian"],["Dm9",2,"m9"]] }
+];
+
+const PCN = ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+const SCALES = {
+  major:{name:"major scale", iv:[0,2,4,5,7,9,11]},
+  minor:{name:"natural minor scale", iv:[0,2,3,5,7,8,10]},
+  majpent:{name:"major pentatonic", iv:[0,2,4,7,9]},
+  minpent:{name:"minor pentatonic", iv:[0,3,5,7,10]},
+  dorian:{name:"Dorian mode", iv:[0,2,3,5,7,9,10]},
+  blues:{name:"blues scale", iv:[0,3,5,6,7,10]}
+};
+const CHORDS = {
+  maj:{name:"Major triad", sym:" major", iv:[0,4,7]},
+  min:{name:"Minor triad", sym:" minor", iv:[0,3,7]},
+  maj7:{name:"Major 7th", sym:"maj7", iv:[0,4,7,11]},
+  m7:{name:"Minor 7th", sym:"m7", iv:[0,3,7,10]},
+  dom7:{name:"Dominant 7th", sym:"7", iv:[0,4,7,10]},
+  maj9:{name:"Major 9th", sym:"maj9", iv:[0,4,7,11,14]},
+  m9:{name:"Minor 9th", sym:"m9", iv:[0,3,7,10,14]}
+};
+const LOW = 48, HIGH = 84; // C3 to C6, 37 keys
+
+/* ---------- State ---------- */
+const STORE = "lofi-practice-room-v1";
+const fresh = () => ({ done:{}, notes:{}, log:{}, goal:4 });
+let S = fresh();
+function load(){
+  try { const raw = localStorage.getItem(STORE); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+}
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
+}
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const taskId = (w,i) => w + "-" + i;
+const weekCount = w => WEEKS[w-1].tasks.reduce((a,_,i) => a + (S.done[taskId(w,i)] ? 1 : 0), 0);
+const weekComplete = w => weekCount(w) === WEEKS[w-1].tasks.length;
+function currentWeek(){
+  for (const wk of WEEKS) if (!weekComplete(wk.n)) return wk.n;
+  return 12;
+}
+function phaseOf(n){ return PHASES.find(p => p.weeks.includes(n)); }
+function dkey(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+const todayKey = () => dkey(new Date());
+function mondayOf(d){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function weekMinutes(){
+  let m = 0, d = mondayOf(new Date());
+  for (let i = 0; i < 7; i++){ m += S.log[dkey(d)] || 0; d = addDays(d, 1); }
+  return m;
+}
+function streak(){
+  let d = new Date(), n = 0;
+  if (!(S.log[dkey(d)] > 0)) d = addDays(d, -1);
+  while (S.log[dkey(d)] > 0){ n++; d = addDays(d, -1); }
+  return n;
+}
+function fmtHours(min){
+  const h = min / 60;
+  return (Number.isInteger(h) ? h : h.toFixed(1)) + "h";
+}
+let toastTimer;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- Header ---------- */
+function renderHeader(){
+  const total = WEEKS.reduce((a,w) => a + w.tasks.length, 0);
+  const done = WEEKS.reduce((a,w) => a + weekCount(w.n), 0);
+  $("statProgress").textContent = Math.round(done / total * 100) + "%";
+  $("statStreak").textContent = streak();
+  $("statWeek").textContent = fmtHours(weekMinutes());
+  $("statWeekLabel").textContent = "of " + S.goal + "h practiced this week";
+}
+
+/* ---------- Tabs ---------- */
+function showView(name){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === name ? "true" : "false"));
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
+  if (name === "course") renderCourse();
+  if (name === "practice") renderPractice();
+  if (name === "week") renderWeek();
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- This week ---------- */
+let viewWeek = null;
+function renderWeek(){
+  const cur = currentWeek();
+  if (viewWeek === null) viewWeek = cur;
+  const w = WEEKS[viewWeek-1];
+  const count = weekCount(w.n), total = w.tasks.length;
+  const pct = Math.round(count / total * 100);
+  const phase = phaseOf(w.n);
+  const el = $("view-week");
+  el.innerHTML = `
+    <article class="week">
+      <div class="week-nav">
+        <button data-wnav="-1" ${w.n === 1 ? "disabled" : ""}>Previous week</button>
+        <span>Week ${w.n} of 12</span>
+        <button data-wnav="1" ${w.n === 12 ? "disabled" : ""}>Next week</button>
+      </div>
+      ${w.n !== cur ? `<button class="jump" data-jump>Go to your current week (week ${cur})</button>` : ""}
+      <h2>${esc(w.title)}</h2>
+      <p class="goal">${esc(w.goal)}</p>
+      <div class="bar ${count === total ? "complete" : ""}" id="weekBar"><span style="width:${pct}%"></span></div>
+      <p class="bar-label" id="weekBarLabel">${count} of ${total} done, part of ${esc(phase.name)}</p>
+      <div id="weekDone">${count === total ? `<p class="week-done">Week ${w.n} is complete. ${w.n < 12 ? "Week " + (w.n+1) + " is ready when you are." : "You finished the course."}</p>` : ""}</div>
+      <ol class="tasks">
+        ${w.tasks.map((t,i) => {
+          const id = taskId(w.n,i), done = !!S.done[id];
+          return `<li class="task ${done ? "done" : ""}"><label>
+            <input type="checkbox" data-task="${id}" ${done ? "checked" : ""}>
+            <span class="box" aria-hidden="true"></span>
+            <span class="tx"><strong>${esc(t[0])}</strong><span class="detail">${esc(t[1])}</span></span>
+          </label></li>`;
+        }).join("")}
+      </ol>
+      <h3>Try it on the keyboard</h3>
+      <div class="chips">
+        ${w.explore.map(e => `<button class="chip" data-root="${e[1]}" data-type="${e[2]}">${esc(e[0])}</button>`).join("")}
+      </div>
+      <h3><label for="wnotes">Notes for week ${w.n}</label></h3>
+      <textarea id="wnotes" placeholder="What clicked, what was hard, questions for Claude"></textarea>
+      <p class="saved" id="savedNote" aria-live="polite"></p>
+    </article>`;
+  $("wnotes").value = S.notes[w.n] || "";
+}
+function updateWeekProgress(){
+  const w = WEEKS[viewWeek-1];
+  const count = weekCount(w.n), total = w.tasks.length;
+  const bar = $("weekBar");
+  bar.querySelector("span").style.width = Math.round(count / total * 100) + "%";
+  bar.classList.toggle("complete", count === total);
+  $("weekBarLabel").textContent = `${count} of ${total} done, part of ${phaseOf(w.n).name}`;
+  $("weekDone").innerHTML = count === total
+    ? `<p class="week-done">Week ${w.n} is complete. ${w.n < 12 ? "Week " + (w.n+1) + " is ready when you are." : "You finished the course."}</p>`
+    : "";
+}
+$("view-week").addEventListener("change", e => {
+  const box = e.target.closest("input[data-task]");
+  if (!box) return;
+  if (box.checked) S.done[box.dataset.task] = true; else delete S.done[box.dataset.task];
+  save();
+  box.closest(".task").classList.toggle("done", box.checked);
+  const wasComplete = $("weekBar").classList.contains("complete");
+  updateWeekProgress();
+  renderHeader();
+  if (!wasComplete && weekComplete(viewWeek)) toast("Week " + viewWeek + " complete");
+});
+let noteTimer;
+$("view-week").addEventListener("input", e => {
+  if (e.target.id !== "wnotes") return;
+  const val = e.target.value, wk = viewWeek;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => {
+    if (val.trim()) S.notes[wk] = val; else delete S.notes[wk];
+    save();
+    $("savedNote") && ($("savedNote").textContent = "Notes saved");
+  }, 500);
+});
+$("view-week").addEventListener("click", e => {
+  const nav = e.target.closest("[data-wnav]");
+  if (nav){ viewWeek = Math.min(12, Math.max(1, viewWeek + Number(nav.dataset.wnav))); renderWeek(); return; }
+  if (e.target.closest("[data-jump]")){ viewWeek = currentWeek(); renderWeek(); return; }
+  const chip = e.target.closest(".chip");
+  if (chip){ setPattern(Number(chip.dataset.root), chip.dataset.type); showView("keys"); playPattern(); }
+});
+
+/* ---------- Curriculum ---------- */
+function renderCourse(){
+  const cur = currentWeek();
+  $("view-course").innerHTML = PHASES.map(p => `
+    <div class="phase">
+      <h2>${esc(p.name)}</h2>
+      <p>${esc(p.outcome)}</p>
+      <ul class="weeks">
+        ${p.weeks.map(n => {
+          const w = WEEKS[n-1], c = weekCount(n), t = w.tasks.length;
+          const cls = c === t ? "complete" : (n === cur ? "current" : "");
+          const label = c === t ? "Complete" : (n === cur ? "In progress, " + c + " of " + t : c + " of " + t);
+          return `<li><button class="wk ${cls}" data-goweek="${n}">
+            <span class="dot">${c === t ? "✓" : n}</span>
+            <span class="t">${esc(w.title)}</span>
+            <span class="f">${label}</span>
+          </button></li>`;
+        }).join("")}
+      </ul>
+    </div>`).join("");
+}
+$("view-course").addEventListener("click", e => {
+  const b = e.target.closest("[data-goweek]");
+  if (!b) return;
+  viewWeek = Number(b.dataset.goweek);
+  showView("week");
+});
+
+/* ---------- Practice ---------- */
+const SEGS = [
+  { name:"Scales", tip:"Play this week's scale hands separately, then together. Slow and even beats fast." },
+  { name:"Chords", tip:"Play this week's chord shapes in 3 keys, moving between them with as little hand movement as possible." },
+  { name:"Groove", tip:"Finger-drum a beat on the pads with the metronome, then play chords over a looping drum clip." }
+];
+const TOTAL = 900, SEG = 300;
+const timer = { remaining: TOTAL, running: false, end: 0, id: null };
+
+function renderTimer(){
+  const r = timer.remaining;
+  const idx = Math.min(2, Math.floor((TOTAL - r) / SEG));
+  $("timerFace").textContent = String(Math.floor(r / 60)).padStart(2,"0") + ":" + String(r % 60).padStart(2,"0");
+  $("segs").innerHTML = SEGS.map((s,i) => `<div class="seg ${i === idx ? "active" : (i < idx ? "past" : "")}">${s.name}</div>`).join("");
+  $("segTip").textContent = SEGS[idx].tip;
+  $("timerStart").textContent = timer.running ? "Pause" : (r < TOTAL ? "Resume" : "Start");
+}
+function tick(){
+  timer.remaining = Math.max(0, Math.round((timer.end - Date.now()) / 1000));
+  if (timer.remaining === 0) return finishWarmup();
+  renderTimer();
+}
+function startTimer(){
+  audioCtx();
+  timer.end = Date.now() + timer.remaining * 1000;
+  timer.running = true;
+  timer.id = setInterval(tick, 250);
+  renderTimer();
+}
+function pauseTimer(){
+  clearInterval(timer.id);
+  if (timer.running) timer.remaining = Math.max(0, Math.round((timer.end - Date.now()) / 1000));
+  timer.running = false;
+  renderTimer();
+}
+function finishWarmup(){
+  clearInterval(timer.id);
+  timer.running = false;
+  timer.remaining = TOTAL;
+  [72,76,79,84].forEach((m,i) => playNote(m, i * 0.12, 1.2, 0.6));
+  addMinutes(15);
+  toast("Warm-up done. Logged 15 minutes.");
+  renderTimer();
+}
+$("timerStart").addEventListener("click", () => timer.running ? pauseTimer() : startTimer());
+$("timerReset").addEventListener("click", () => { pauseTimer(); timer.remaining = TOTAL; renderTimer(); });
+$("timerSkip").addEventListener("click", () => {
+  const idx = Math.min(2, Math.floor((TOTAL - timer.remaining) / SEG));
+  if (idx === 2) return finishWarmup();
+  timer.remaining = TOTAL - (idx + 1) * SEG;
+  if (timer.running) timer.end = Date.now() + timer.remaining * 1000;
+  renderTimer();
+});
+
+function addMinutes(min){
+  const k = todayKey();
+  const v = Math.max(0, (S.log[k] || 0) + min);
+  if (v) S.log[k] = v; else delete S.log[k];
+  save();
+  renderPractice();
+  renderHeader();
+}
+document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
+  addMinutes(Number(b.dataset.add));
+  toast("Logged " + b.dataset.add + " minutes");
+}));
+$("addCustom").addEventListener("click", () => {
+  const v = Math.round(Number($("customMin").value));
+  if (!v || v < 1){ toast("Enter the minutes you practiced, like 20"); return; }
+  addMinutes(Math.min(v, 600));
+  $("customMin").value = "";
+  toast("Logged " + v + " minutes");
+});
+$("removeToday").addEventListener("click", () => {
+  if (!S.log[todayKey()]) { toast("Nothing logged today yet"); return; }
+  delete S.log[todayKey()];
+  save(); renderPractice(); renderHeader();
+  toast("Cleared today's minutes");
+});
+$("goalSel").addEventListener("change", e => { S.goal = Number(e.target.value); save(); renderPractice(); renderHeader(); });
+
+function renderPractice(){
+  $("warmScale").textContent = "15 minutes on the Launchkey. This week: " + WEEKS[currentWeek()-1].warm + ".";
+  $("todayMin").textContent = S.log[todayKey()] || 0;
+  $("goalSel").value = String(S.goal);
+  const wm = weekMinutes(), goalMin = S.goal * 60;
+  $("goalBar").querySelector("span").style.width = Math.min(100, Math.round(wm / goalMin * 100)) + "%";
+  $("goalBar").classList.toggle("complete", wm >= goalMin);
+  $("goalLabel").textContent = wm >= goalMin
+    ? fmtHours(wm) + " this week. Goal reached."
+    : fmtHours(wm) + " of " + S.goal + "h this week, " + fmtHours(goalMin - wm) + " to go.";
+
+  const today = new Date(), tk = todayKey();
+  let d = addDays(mondayOf(today), -77);
+  let html = "";
+  for (let i = 0; i < 84; i++){
+    const k = dkey(d), m = S.log[k] || 0;
+    const future = d > today && k !== tk;
+    const lvl = m === 0 ? "" : m < 15 ? "l1" : m < 30 ? "l2" : m < 60 ? "l3" : "l4";
+    html += `<span class="cell ${lvl} ${future ? "future" : ""} ${k === tk ? "today-cell" : ""}" title="${k}: ${m} min"></span>`;
+    d = addDays(d, 1);
+  }
+  $("heat").innerHTML = html;
+  renderTimer();
+}
+
+/* ---------- Backup ---------- */
+$("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lofi-practice-room-backup-" + todayKey() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || typeof data !== "object" || !data.done || !data.log) throw new Error("bad");
+    S = Object.assign(fresh(), data);
+    save(); viewWeek = null; renderAll();
+    toast("Backup imported");
+  } catch (err) {
+    toast("That file isn't a Lofi Practice Room backup. Export one from this page and try again.");
+  }
+  e.target.value = "";
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Reset all progress, notes and practice minutes? This can't be undone unless you have a backup.")) return;
+  S = fresh(); save(); viewWeek = null; renderAll();
+  toast("Progress reset");
+});
+
+/* ---------- Audio ---------- */
+let ac = null, master = null;
+function audioCtx(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ac = new AC();
+    master = ac.createGain();
+    master.gain.value = 0.22;
+    const lp = ac.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 2400;
+    master.connect(lp); lp.connect(ac.destination);
+  }
+  if (ac.state === "suspended") ac.resume();
+  return ac;
+}
+function playNote(m, delay = 0, dur = 0.9, vel = 0.8){
+  const a = audioCtx(); if (!a) return;
+  const t = a.currentTime + delay, f = 440 * Math.pow(2, (m - 69) / 12);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.9 * vel, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.25 * vel, t + 0.35);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const o1 = a.createOscillator(); o1.type = "sine"; o1.frequency.value = f;
+  const o2 = a.createOscillator(); o2.type = "triangle"; o2.frequency.value = f * 2; o2.detune.value = 4;
+  const g2 = a.createGain(); g2.gain.value = 0.16;
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+
+/* ---------- Keyboard ---------- */
+const ex = { root: 0, type: "major" };
+const isBlack = pc => [1,3,6,8,10].includes(pc);
+function patternLabel(){
+  return SCALES[ex.type] ? PCN[ex.root] + " " + SCALES[ex.type].name : PCN[ex.root] + CHORDS[ex.type].sym;
+}
+function chordBase(){
+  const iv = CHORDS[ex.type].iv;
+  let base = 60 + ex.root;
+  if (base + iv[iv.length - 1] > HIGH) base -= 12;
+  return base;
+}
+function patternPCs(){
+  const iv = (SCALES[ex.type] || CHORDS[ex.type]).iv;
+  return new Set(iv.map(i => (ex.root + i) % 12));
+}
+function buildKeyboard(){
+  const kb = $("kb");
+  const whites = 22, ww = 100 / whites, bw = ww * 0.62;
+  let wi = 0, html = "";
+  for (let m = LOW; m <= HIGH; m++){
+    const pc = m % 12, oct = Math.floor(m / 12) - 1;
+    const name = PCN[pc] + oct;
+    if (isBlack(pc)){
+      html += `<button class="key black" data-midi="${m}" aria-label="${name}" style="left:${wi * ww - bw / 2}%;width:${bw}%"></button>`;
+    } else {
+      html += `<button class="key white" data-midi="${m}" aria-label="${name}" style="left:${wi * ww}%;width:${ww}%">${pc === 0 ? name : ""}</button>`;
+      wi++;
+    }
+  }
+  kb.innerHTML = html;
+}
+function renderKeys(){
+  const pcs = patternPCs();
+  const scale = !!SCALES[ex.type];
+  const base = scale ? null : chordBase();
+  const chordNotes = scale ? null : new Set(CHORDS[ex.type].iv.map(i => base + i));
+  document.querySelectorAll("#kb .key").forEach(k => {
+    const m = Number(k.dataset.midi), pc = m % 12;
+    const on = scale ? pcs.has(pc) : chordNotes.has(m);
+    const root = scale ? pc === ex.root : m === base;
+    k.classList.toggle("in", on);
+    k.classList.toggle("root", root);
+  });
+  $("patternName").textContent = patternLabel();
+  const iv = (SCALES[ex.type] || CHORDS[ex.type]).iv;
+  $("patternNotes").textContent = "Notes: " + iv.map(i => PCN[(ex.root + i) % 12]).join(", ") + (scale ? ". The root is highlighted brightest." : ". Shown in one voicing; play it anywhere.");
+  $("rootSel").value = String(ex.root);
+  $("typeSel").value = ex.type;
+}
+function setPattern(root, type){ ex.root = root; ex.type = type; renderKeys(); }
+function playPattern(){
+  if (SCALES[ex.type]){
+    const notes = SCALES[ex.type].iv.map(i => 60 + ex.root + i).concat([72 + ex.root]);
+    notes.forEach((m,i) => { playNote(m, i * 0.22, 0.6); flash(m, i * 220, 260); });
+  } else {
+    const base = chordBase();
+    CHORDS[ex.type].iv.forEach((i,j) => { playNote(base + i, j * 0.05, 1.8); flash(base + i, j * 50, 900); });
+  }
+}
+function keyEl(m){ return document.querySelector(`#kb .key[data-midi="${m}"]`); }
+function flash(m, delay, dur){
+  setTimeout(() => {
+    const k = keyEl(m); if (!k) return;
+    k.classList.add("pressed");
+    setTimeout(() => k.classList.remove("pressed"), dur);
+  }, delay);
+}
+function fillSelects(){
+  $("rootSel").innerHTML = PCN.map((n,i) => `<option value="${i}">${n}</option>`).join("");
+  $("typeSel").innerHTML =
+    `<optgroup label="Scales">${Object.entries(SCALES).map(([k,v]) => `<option value="${k}">${v.name[0].toUpperCase() + v.name.slice(1)}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Chords">${Object.entries(CHORDS).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join("")}</optgroup>`;
+}
+$("rootSel").addEventListener("change", e => setPattern(Number(e.target.value), ex.type));
+$("typeSel").addEventListener("change", e => setPattern(ex.root, e.target.value));
+$("playPattern").addEventListener("click", playPattern);
+$("kb").addEventListener("pointerdown", e => {
+  const k = e.target.closest(".key"); if (!k) return;
+  e.preventDefault();
+  const m = Number(k.dataset.midi);
+  playNote(m);
+  flash(m, 0, 220);
+  showFeedback(m);
+});
+$("kb").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const k = e.target.closest(".key"); if (!k) return;
+  e.preventDefault();
+  const m = Number(k.dataset.midi);
+  playNote(m); flash(m, 0, 220); showFeedback(m);
+});
+function noteName(m){ return PCN[m % 12] + (Math.floor(m / 12) - 1); }
+function showFeedback(m){
+  const fits = patternPCs().has(m % 12);
+  const fb = $("feedback");
+  fb.textContent = noteName(m) + (fits ? " fits " : " is outside ") + patternLabel();
+  fb.className = "feedback " + (fits ? "good" : "bad");
+  return fits;
+}
+
+/* ---------- Web MIDI ---------- */
+function setMidiStatus(t){ $("midiStatus").textContent = t; }
+function midiNoteOn(n, v){
+  if ($("midiSound").checked) playNote(n, 0, 0.9, Math.max(0.2, v / 127));
+  const fits = showFeedback(n);
+  const k = keyEl(n);
+  if (k) k.classList.add(fits ? "pressed" : "outside");
+}
+function midiNoteOff(n){
+  const k = keyEl(n);
+  if (k) k.classList.remove("pressed", "outside");
+}
+function onMidi(e){
+  const [st, n, v] = e.data, cmd = st & 0xf0;
+  if (cmd === 0x90 && v > 0) midiNoteOn(n, v);
+  else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) midiNoteOff(n);
+}
+$("midiBtn").addEventListener("click", async () => {
+  audioCtx();
+  if (!navigator.requestMIDIAccess){ setMidiStatus("This browser doesn't support MIDI. Open the page in Chrome or Edge."); return; }
+  try {
+    const access = await navigator.requestMIDIAccess();
+    const hook = () => {
+      const names = [];
+      access.inputs.forEach(inp => { inp.onmidimessage = onMidi; names.push(inp.name); });
+      setMidiStatus(names.length ? "Listening to " + names.join(", ") + "." : "No MIDI devices found. Plug in the Launchkey and press Connect again.");
+    };
+    hook();
+    access.onstatechange = hook;
+    $("midiBtn").textContent = "Reconnect";
+  } catch (err) {
+    setMidiStatus("MIDI access was blocked. Allow MIDI for this site in the browser, close Live if it's open, and try again.");
+  }
+});
+
+/* ---------- Start ---------- */
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+function renderAll(){
+  renderHeader();
+  renderWeek();
+  renderCourse();
+  renderPractice();
+  renderKeys();
+}
+load();
+fillSelects();
+buildKeyboard();
+const firstExplore = WEEKS[currentWeek()-1].explore[0];
+setPattern(firstExplore[1], firstExplore[2]);
+renderAll();
+</script>
+</body>
+</html>
