@@ -95,6 +95,44 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
 .wk .t{flex:1;font-weight:700}
 .wk .f{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
 
+
+/* Lofi lab */
+.lab-h{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em}
+.lab-sub{font-size:1.5rem;font-weight:800;margin:30px 0 6px}
+.lab-intro{margin:0 0 14px;color:var(--muted);max-width:62ch}
+.lab-list{margin:0;padding-left:20px;display:grid;gap:6px}
+.matrix-wrap{overflow-x:auto}
+.matrix{border-collapse:collapse;width:100%;min-width:480px}
+.matrix th,.matrix td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line)}
+.matrix thead th{font-weight:700}
+.matrix th small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.matrix tbody th{text-align:left;font-weight:600;color:var(--muted)}
+.matrix .on{display:inline-block;width:100%;max-width:90px;height:14px;border-radius:7px;background:var(--lamp)}
+.matrix .off{display:inline-block;width:100%;max-width:90px;height:14px;border-radius:7px;background:var(--surface-2)}
+.sound-grid,.prog-grid,.recipes{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.sound-grid .card,.prog-grid .card,.recipes .card{margin:0}
+.sound h4,.prog h4,.recipe h4{font-size:1.15rem;font-weight:800;margin-bottom:6px}
+.sound b{display:block;margin-top:10px;font-size:.85rem;color:var(--lamp);text-transform:uppercase;letter-spacing:.05em}
+.sound ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px;color:var(--muted);font-size:.95rem}
+.ear{color:var(--sage);font-size:.92rem;margin-top:10px}
+.meta{color:var(--muted);font-size:.92rem;margin:0 0 10px}
+.chord-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.chord{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+.chord b{display:block}
+.chord small{color:var(--muted);font-size:.72rem}
+.sect{margin:10px 0;padding-left:20px;display:grid;gap:6px}
+.sect span{color:var(--lamp);font-variant-numeric:tabular-nums;font-size:.9rem}
+.lab-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lab-steps label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.lab-steps input{margin-top:5px;accent-color:var(--sage)}
+.g-list{margin:0;padding-left:20px;display:grid;gap:8px}
+.g-dl{margin:0;display:grid;gap:4px 16px;grid-template-columns:max-content 1fr}
+.g-dl dt{font-weight:700;color:var(--lamp)}
+.g-dl dd{margin:0 0 8px;color:var(--muted)}
+.code{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:.82rem;line-height:1.5;margin:0 0 12px;white-space:pre}
+@media (max-width:620px){.g-dl{grid-template-columns:1fr}}
+@media (max-width:520px){.chord-row{grid-template-columns:repeat(2,1fr)}}
+
 /* Practice view */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
 .card h2{font-size:1.35rem;font-weight:700;margin-bottom:6px}
@@ -209,6 +247,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="week" aria-selected="true">This week</button>
     <button role="tab" data-view="course" aria-selected="false">Curriculum</button>
     <button role="tab" data-view="practice" aria-selected="false">Practice</button>
+    <button role="tab" data-view="lofi" aria-selected="false">Lofi lab</button>
+    <button role="tab" data-view="game" aria-selected="false">Game audio</button>
     <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
   </div>
 </nav>
@@ -278,6 +318,10 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
       </div>
     </div>
   </section>
+
+  <section class="view" id="view-lofi" aria-label="Lofi lab" hidden></section>
+
+  <section class="view" id="view-game" aria-label="Game audio" hidden></section>
 
   <section class="view" id="view-keys" aria-label="Keyboard" hidden>
     <div class="kb-controls">
@@ -445,7 +489,7 @@ const WEEKS = [
     tasks:[
       ["Loop to exact bars","Set loop braces to exactly 8 or 16 bars."],
       ["Handle reverb tails","Render the tail and fold it onto the start of the loop so the repeat is smooth."],
-      ["Export","Export Audio as WAV, and OGG for smaller files."],
+      ["Export","Export Audio as WAV with Render as Loop on. Unity compresses it to Vorbis on import, so keep the WAV and skip MP3."],
       ["Theory: loop fatigue","Use phrase lengths that loop naturally and add small variations so repeats don't tire the player."],
       ["Set up in Unity","Import the file, use Streaming load type for long tracks, and turn on Loop on the AudioSource."],
       ["Assignment: a 16-bar loop","Make a 16-bar loop and play it in Unity for a few minutes to listen for seams."],
@@ -571,6 +615,9 @@ function showView(name){
   if (name === "course") renderCourse();
   if (name === "practice") renderPractice();
   if (name === "week") renderWeek();
+  if (name !== "lofi") labStop();
+  if (name === "lofi") renderLab();
+  if (name === "game") renderGame();
   window.scrollTo({ top: 0 });
 }
 
@@ -1747,6 +1794,8 @@ function renderAll(){
   renderCourse();
   renderPractice();
   renderKeys();
+  renderLab();
+  renderGame();
 }
 
 /* ---------- No-keyboard mode ---------- */
@@ -1784,6 +1833,350 @@ function applyKbMode(){
     Object.keys(o.tasks || {}).forEach(i => { w.tasks[i] = o.tasks[i]; });
   });
 }
+
+/* ---------- Lofi lab ---------- */
+const LAB_SECTIONS = [
+  { name:"Intro", bars:4,  on:{ texture:1, pad:1, keys:1 } },
+  { name:"A",     bars:8,  on:{ texture:1, keys:1, bass:1, drums:1 } },
+  { name:"B",     bars:8,  on:{ texture:1, pad:1, keys:1, bass:1, drums:1, melody:1 } },
+  { name:"A again", bars:8, on:{ texture:1, keys:1, bass:1, drums:1, melody:1 } },
+  { name:"Outro", bars:4,  on:{ texture:1, pad:1, keys:1 } }
+];
+const LAB_LAYERS = [["melody","Melody"],["keys","Keys / chords"],["pad","Pad"],["bass","Bass"],["drums","Drums"],["texture","Texture"]];
+const LAB_RULES = [
+  "Tempo 70 to 90 BPM, with swing around 55 to 62%.",
+  "Chords with 7ths and 9ths, one or two per bar, played softly.",
+  "Change something every 4 bars: add or drop one layer, or move the melody.",
+  "Everything sits behind a low-pass filter. Nothing should sound sharp.",
+  "Imperfection is the style: loose timing, uneven velocities, tape wobble, crackle.",
+  "Most tracks run 1.5 to 2.5 minutes, so 32 to 48 bars."
+];
+const LAB_SOUNDS = [
+  { name:"Keys", icon:"🎹", what:"A soft, warm electric or upright-style piano that sounds like it is in the next room.",
+    find:["Browser > Instruments > Drift: Analog Piano, Atlas Keys","Browser > Sounds > Piano & Keys","Search words: warm, mellow, soft, muted"],
+    set:["Filter cutoff low, around 1.5 to 3 kHz","Short attack, medium release","Play at low velocities (40 to 80)"],
+    fx:["Auto Filter, low-pass about 3 kHz","Chorus-Ensemble in Vibrato mode, slow rate, small amount for tape wobble","Saturator, a few dB of soft drive","Send to the Reverb return"],
+    ear:"If you can hear the hammer click clearly, close the filter more." },
+  { name:"Bass", icon:"🔊", what:"A round, quiet sub that holds each chord root and rarely moves fast.",
+    find:["Drift: Analog Bass, AG Bass, 808 Pure","Search words: sub, round, sine"],
+    set:["Mono, sine or triangle wave","Filter low, short decay","One or two notes per bar, mostly the chord root"],
+    fx:["Saturator, light, so you can hear it on small speakers","Compressor, gentle","Utility set to Mono"],
+    ear:"Turn it down until you only miss it when you mute it." },
+  { name:"Drums", icon:"🥁", what:"Dusty, sparse and slightly late: a kick, a soft snare or rim, and quiet hats.",
+    find:["Instruments > Drum Rack: the Boom Bap Kit","Packs: Chop and Swing and Beat Tools","Search words: dusty, lo-fi, boom bap, vinyl"],
+    set:["Kick on 1 and the 'and' of 3, snare on 2 and 4","Hats at low velocity with a few ghost notes","Swing 58 to 62% from the Groove Pool"],
+    fx:["Auto Filter, low-pass 5 to 8 kHz","Saturator, then Compressor around 4:1 with a slow attack","Redux, only a touch, for grit"],
+    ear:"The snare should feel like it lands a hair behind the beat." },
+  { name:"Pad", icon:"☁️", what:"A slow, hazy layer that holds the chords and glues the track together.",
+    find:["Drift: Awakening Pad, After Glow Pad","Search words: pad, warm, slow"],
+    set:["Attack 200 ms or more, long release","Low filter cutoff","Keep it quiet, 10 to 15 dB under the keys"],
+    fx:["Chorus-Ensemble for width","Reverb return, generous","Compressor sidechained to the kick if it feels crowded"],
+    ear:"You should notice it most when it leaves for the breakdown." },
+  { name:"Texture", icon:"📻", what:"Vinyl crackle, tape hiss, rain or room noise that makes the track feel old.",
+    find:["Browser search: vinyl, noise, rain, crackle","Free plugins: iZotope Vinyl, Chow Tape Model","Or loop any ambience sample in Simpler"],
+    set:["Keep it 25 to 35 dB under the music","Loop it for the whole track"],
+    fx:["Auto Filter, low-pass and a little high-pass so it never hisses","Keep it out of the reverb"],
+    ear:"If it distracts you from the chords, it's too loud." },
+  { name:"Returns and master", icon:"🎚️", what:"Intro gives you two return tracks. Use one for reverb and one for delay.",
+    find:["Return A: Reverb","Return B: Delay"],
+    set:["Reverb: decay 3 to 4 s, cut lows and highs, 100% wet","Delay: 1/8 dotted, feedback about 35%, filter the repeats"],
+    fx:["Master: light Saturator, gentle Compressor 2:1","Keep peaks around -6 dB"],
+    ear:"Send the keys and pad to the reverb, the drums almost none." }
+];
+const LAB_PROGS = [
+  { id:"p1", name:"The classic: ii - V - I - vi", key:"C major", bpm:80, mood:"Jazzy, warm, familiar", swing:.58,
+    why:"Four chords that pull from tension to rest and then drift. It is the backbone of most jazzy lofi.",
+    ch:[{n:"Dm9",b:38,v:[53,57,60,64]},{n:"G13",b:43,v:[53,59,62,64]},{n:"Cmaj9",b:36,v:[52,55,59,62]},{n:"Am9",b:45,v:[55,59,60,64]}],
+    mel:[[0,76,3],[4,74,2],[6,72,2],[8,69,6],[16,71,3],[20,72,2],[22,74,2],[24,71,6],[32,76,3],[36,79,3],[40,76,2],[42,74,2],[44,72,4],[48,69,4],[52,72,4],[56,71,6]],
+    tip:"Melody idea: a short question over Dm9 and G13, then answer it over Cmaj9." },
+  { id:"p2", name:"Smooth and sweet: I - vi - ii - V", key:"C major", bpm:84, mood:"Bright, easygoing", swing:.58,
+    why:"The most common loop in pop and lofi. With 7ths it turns from cheerful to relaxed.",
+    ch:[{n:"Cmaj7",b:36,v:[52,55,59,64]},{n:"Am7",b:45,v:[52,55,60,64]},{n:"Dm7",b:38,v:[53,57,60,64]},{n:"G7",b:43,v:[53,55,59,62]}],
+    mel:[[0,79,4],[4,76,2],[6,72,2],[8,76,6],[16,72,4],[20,76,2],[22,79,2],[24,76,6],[32,77,4],[36,74,2],[38,72,2],[40,74,6],[48,71,3],[51,74,3],[54,77,2],[56,74,6]],
+    tip:"Melody idea: stay on chord tones and let the last bar point back to the start." },
+  { id:"p3", name:"Dreamy: IV - iii - vi - ii", key:"C major", bpm:76, mood:"Floating, nostalgic", swing:.6,
+    why:"It starts on the IV chord, which feels open, and never lands hard on C. The result is a long, dreamy float.",
+    ch:[{n:"Fmaj7",b:41,v:[52,57,60,64]},{n:"Em7",b:40,v:[55,59,62,64]},{n:"Am7",b:45,v:[52,55,60,64]},{n:"Dm7",b:38,v:[53,57,60,64]}],
+    mel:[[0,81,4],[4,77,4],[8,72,6],[16,79,4],[20,76,2],[22,74,2],[24,71,6],[32,81,4],[36,79,2],[38,76,2],[40,72,6],[48,74,4],[52,77,4],[56,81,6]],
+    tip:"Melody idea: step down in each bar and leave the last note ringing." },
+  { id:"p4", name:"Rainy day: vi - IV - I - V", key:"A minor / C major", bpm:72, mood:"Wistful, calm", swing:.6,
+    why:"The same four chords as a thousand songs, started on the minor chord. It sounds sad in a comfortable way.",
+    ch:[{n:"Am7",b:45,v:[52,55,60,64]},{n:"Fmaj7",b:41,v:[52,57,60,64]},{n:"Cmaj7",b:36,v:[52,55,59,64]},{n:"G6",b:43,v:[50,55,59,64]}],
+    mel:[[0,76,4],[4,72,4],[8,69,6],[16,72,4],[20,76,2],[22,77,2],[24,76,6],[32,79,4],[36,76,4],[40,71,6],[48,74,4],[52,71,4],[56,67,6]],
+    tip:"Melody idea: slow notes that hang over the bar line." },
+  { id:"p5", name:"Dorian vamp: i - IV", key:"D Dorian", bpm:85, mood:"Cool, hypnotic, great for loops", swing:.57,
+    why:"Two chords that swap forever. Dorian's raised 6th gives a minor sound that isn't sad, which suits a game menu.",
+    ch:[{n:"Dm9",b:38,v:[53,57,60,64]},{n:"G13",b:43,v:[53,59,62,64]},{n:"Dm9",b:38,v:[53,57,60,64]},{n:"G13",b:43,v:[53,59,62,64]}],
+    mel:[[0,72,4],[4,74,2],[6,77,2],[8,81,6],[16,79,4],[20,76,2],[22,74,2],[24,71,6],[32,72,4],[36,74,2],[38,77,2],[40,76,6],[48,74,4],[52,71,4],[56,67,6]],
+    tip:"Melody idea: repeat the same motif and change only its last note." },
+  { id:"p6", name:"Bittersweet: Imaj7 - IVmaj7 - iv7 - Imaj7", key:"C major", bpm:78, mood:"Tender, a little sad", swing:.58,
+    why:"The IV chord turns minor for one bar. That single borrowed chord is the lofi 'lump in your throat' sound.",
+    ch:[{n:"Cmaj7",b:36,v:[52,55,59,64]},{n:"Fmaj7",b:41,v:[52,57,60,64]},{n:"Fm7",b:41,v:[51,56,60,63]},{n:"Cmaj7",b:36,v:[52,55,59,64]}],
+    mel:[[0,76,4],[4,79,4],[8,76,6],[16,77,4],[20,81,4],[24,76,6],[32,80,4],[36,77,4],[40,75,6],[48,76,4],[52,72,4],[56,72,6]],
+    tip:"Melody idea: when the Fm7 arrives, let your melody drop a half step." },
+  { id:"p7", name:"Your song: bVI - v - bIII - v", key:"C minor", bpm:87, mood:"Moody, night drive", swing:.58,
+    why:"The chords from your SLOOP song: Abmaj7, Gm7, Ebmaj7, Gm7. Notice the G minor chord returning home each time.",
+    ch:[{n:"Abmaj7",b:44,v:[55,60,63,67]},{n:"Gm7",b:43,v:[58,62,65,67]},{n:"Ebmaj7",b:39,v:[55,58,62,67]},{n:"Gm7",b:43,v:[58,62,65,67]}],
+    mel:[[0,75,4],[4,79,2],[6,77,2],[8,75,6],[16,74,4],[20,77,2],[22,74,2],[24,70,6],[32,67,4],[36,70,4],[40,75,6],[48,74,4],[52,70,4],[56,67,6]],
+    tip:"Melody idea: slow, quiet and mostly chord tones, so it can sit under a lead." }
+];
+const LAB_RECIPES = [
+  { name:"Rainy-day study beat", bpm:72, key:"A minor", prog:"p4",
+    mood:"Calm and slow, made for background listening.",
+    sections:[["Intro",4,"Texture and pad only, the rain or crackle fades in"],["A",8,"Keys and bass come in, no drums yet"],["B",8,"Soft drums enter, the melody plays once"],["A again",8,"Drums stay, melody plays a variation"],["Outro",4,"Drums leave, filter closes on the keys"]],
+    sounds:"Drift Analog Piano, a slow Drift pad, Analog Bass, the Boom Bap Kit with hats very quiet.",
+    fx:"Keys low-pass at 2 kHz, plenty of reverb, vinyl texture 30 dB down, swing 60%." },
+  { name:"Late-night jazz lofi", bpm:82, key:"C major", prog:"p1",
+    mood:"A little busier and jazzier, like a cafe after midnight.",
+    sections:[["Intro",4,"Keys alone, played loosely"],["A",8,"Bass and light brushed drums join"],["B",8,"Melody and a delay on the keys"],["Breakdown",4,"Drums drop out, just keys and bass"],["A again",8,"Everything returns"],["Outro",4,"Keys ring out with reverb"]],
+    sounds:"Drift Atlas Keys, Analog Bass, Boom Bap Kit with ghost notes on the snare.",
+    fx:"Chorus-Ensemble wobble on the keys, delay return at 1/8 dotted, swing 58%, 9th chords with smooth voice leading." },
+  { name:"Game menu loop", bpm:85, key:"D Dorian", prog:"p5",
+    mood:"Calm and hypnotic, built to repeat for minutes in Unity.",
+    sections:[["Bars 1 to 4",4,"Pad and keys on the Dm9 and G13 vamp"],["Bars 5 to 8",4,"Bass enters"],["Bars 9 to 12",4,"Soft drums and the melody"],["Bars 13 to 16",4,"Melody variation, then a reverb tail that overlaps the start"]],
+    sounds:"Drift pad, Drift Analog Piano, Analog Bass, a sparse Boom Bap kit.",
+    fx:"Same as the study beat. Export exactly 16 bars, then test it in the Loop test from weeks 4 and 10." }
+];
+const LAB_STEPS = [
+  "Pick a tempo between 70 and 90 BPM and set swing around 58%.",
+  "Choose a chord progression from the list above and download its .mid, or draw it in.",
+  "Load a soft keys sound and filter it so it sounds warm.",
+  "Add a bass that plays the chord roots.",
+  "Program a sparse drum loop and give it swing.",
+  "Write a simple melody with call and response.",
+  "Add a pad and one texture track, then set up the reverb and delay returns.",
+  "Arrange it: intro, A, B, A again, outro.",
+  "Listen quietly on small speakers and on headphones, then fix whatever pokes out.",
+  "Export and share it."
+];
+let labBus = null, labDrumBus = null, labTimer = null, labPlaying = null;
+function labStop(){
+  clearTimeout(labTimer); labTimer = null;
+  [labBus, labDrumBus].forEach(b => { if (b){ try { b.gain.cancelScheduledValues(0); b.gain.value = 0; b.disconnect(); } catch (e) {} } });
+  labBus = labDrumBus = null; labPlaying = null;
+  document.querySelectorAll("#view-lofi [data-act='play']").forEach(b => { b.textContent = "▶ Play"; });
+}
+function labDrum(id, t, vel){
+  const a = audioCtx(); if (!a || !labDrumBus) return;
+  const out = a.createGain(); out.gain.value = vel; out.connect(labDrumBus);
+  if (id === "kick"){
+    const o = a.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
+    const g = a.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4); return;
+  }
+  const src = a.createBufferSource(); src.buffer = noiseBuffer(a);
+  const f = a.createBiquadFilter(); f.type = id === "hat" ? "highpass" : "bandpass"; f.frequency.value = id === "hat" ? 6500 : 1800;
+  const g = a.createGain(), len = id === "hat" ? 0.04 : 0.16;
+  g.gain.setValueAtTime(id === "hat" ? 0.22 : 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random() * 0.4); src.stop(t + len + 0.02);
+}
+function labPlay(id, withBeat, withMel){
+  const wasThis = labPlaying === id + (withBeat ? "b" : "") + (withMel ? "m" : "");
+  labStop(); if (wasThis) return;
+  stopAll();
+  const p = LAB_PROGS.find(x => x.id === id), a = audioCtx(); if (!a) return;
+  labBus = a.createGain(); labBus.gain.value = 1; labBus.connect(master);
+  labDrumBus = a.createGain(); labDrumBus.gain.value = 0.8; labDrumBus.connect(directOut);
+  const spb = 60 / p.bpm, st = spb / 4, sw = (p.swing - 0.5) * 2 * st, t0 = a.currentTime + 0.12, loops = 2;
+  const when = (bar, step) => t0 + bar * 4 * spb + step * st + (step % 2 ? sw : 0);
+  for (let b = 0; b < loops * 4; b++){
+    const c = p.ch[b % 4];
+    c.v.forEach((m, i) => { playNote(m, when(b, 0) - a.currentTime + i * 0.012, 3.6 * spb, 0.5, labBus); playNote(m, when(b, 10) - a.currentTime + i * 0.012, 1.1 * spb, 0.3, labBus); });
+    playNote(c.b, when(b, 0) - a.currentTime, 1.8 * spb, 0.85, labBus);
+    playNote(c.b, when(b, 8) - a.currentTime, 1.6 * spb, 0.7, labBus);
+    if (withBeat){
+      for (let i = 0; i < 16; i++){
+        if (i === 0 || i === 10) labDrum("kick", when(b, i), 1);
+        if (i === 4 || i === 12) labDrum("snare", when(b, i) + 0.01, 0.9);
+        if (i % 2 === 0) labDrum("hat", when(b, i), i % 4 === 0 ? 0.9 : 0.6);
+        else if (i === 7 || i === 15) labDrum("hat", when(b, i), 0.35);
+      }
+    }
+  }
+  if (withMel){
+    for (let l = 0; l < loops; l++) p.mel.forEach(m => {
+      const s = l * 64 + m[0], tt = t0 + s * st + (s % 2 ? sw : 0) + 0.015;
+      playNote(m[1], tt - a.currentTime, Math.max(0.4, m[2] * st * 1.15), 0.7, labBus);
+    });
+  }
+  labPlaying = id + (withBeat ? "b" : "") + (withMel ? "m" : "");
+  const btn = document.querySelector('#view-lofi [data-act="play"][data-id="' + id + '"][data-beat="' + (withBeat ? 1 : 0) + '"][data-mel="' + (withMel ? 1 : 0) + '"]');
+  if (btn) btn.textContent = "■ Stop";
+  labTimer = setTimeout(labStop, (loops * 16 * spb + 2.5) * 1000);
+}
+function labNotes(p, what){
+  const out = [];
+  if (what === "chords") p.ch.forEach((c, b) => { c.v.forEach(m => out.push({ s:b * 4, d:3.8, n:m, v:72 })); out.push({ s:b * 4, d:1.8, n:c.b, v:90 }, { s:b * 4 + 2, d:1.6, n:c.b, v:80 }); });
+  else p.mel.forEach(m => out.push({ s:m[0] / 4, d:m[2] / 4, n:m[1], v:85 }));
+  return out;
+}
+const labNames = v => v.map(m => PCN[m % 12]).join(" ");
+function renderLab(){
+  S.lofi = S.lofi || {};
+  const total = LAB_SECTIONS.reduce((a, s) => a + s.bars, 0);
+  let h = '<div class="lab">';
+  h += '<h2 class="lab-h">Lofi lab</h2><p class="goal">Learn how lofi tracks are put together, then build one. Everything here plays in your browser, and you can download the chords and melodies as MIDI to drag into Live.</p>';
+
+  h += '<div class="card"><h2>The lofi formula</h2><ul class="lab-list">' + LAB_RULES.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul></div>';
+
+  h += '<div class="card"><h2>Song structure</h2><p class="hint">A typical lofi track is ' + total + ' bars. Each section changes one or two layers, so it keeps moving without any big drops.</p>';
+  h += '<div class="matrix-wrap"><table class="matrix"><thead><tr><th></th>' + LAB_SECTIONS.map(s => '<th>' + esc(s.name) + '<small>' + s.bars + ' bars</small></th>').join("") + '</tr></thead><tbody>';
+  LAB_LAYERS.forEach(([k, label]) => { h += '<tr><th>' + esc(label) + '</th>' + LAB_SECTIONS.map(s => '<td>' + (s.on[k] ? '<span class="on" aria-label="plays"></span>' : '<span class="off" aria-label="silent"></span>') + '</td>').join("") + '</tr>'; });
+  h += '</tbody></table></div><p class="hint" style="margin:12px 0 0">At 80 BPM this runs about ' + Math.round(total * 240 / 80 / 6) / 10 + ' minutes.</p></div>';
+
+  h += '<h3 class="lab-sub">Finding the right sounds</h3><p class="hint lab-intro">These use devices that come with Live Intro. If a preset name differs in your browser, search for the words listed.</p><div class="sound-grid">';
+  LAB_SOUNDS.forEach(x => {
+    h += '<div class="card sound"><h4>' + x.icon + ' ' + esc(x.name) + '</h4><p>' + esc(x.what) + '</p>'
+      + '<b>Where to look</b><ul>' + x.find.map(i => '<li>' + esc(i) + '</li>').join("") + '</ul>'
+      + '<b>Settings</b><ul>' + x.set.map(i => '<li>' + esc(i) + '</li>').join("") + '</ul>'
+      + '<b>Effects</b><ul>' + x.fx.map(i => '<li>' + esc(i) + '</li>').join("") + '</ul>'
+      + '<p class="ear">By ear: ' + esc(x.ear) + '</p></div>';
+  });
+  h += '</div>';
+
+  h += '<h3 class="lab-sub">Chords and sample melodies</h3><p class="hint lab-intro">Press play to hear the progression with bass, then add the beat and melody. The sound here is a simple stand-in, so it will sound better in Live. Download the MIDI to try it with your own instruments.</p><div class="prog-grid">';
+  LAB_PROGS.forEach(p => {
+    h += '<div class="card prog"><h4>' + esc(p.name) + '</h4><p class="meta">' + esc(p.key) + ' · ' + p.bpm + ' BPM · ' + esc(p.mood) + '</p>'
+      + '<div class="chord-row">' + p.ch.map(c => '<div class="chord"><b>' + esc(c.n) + '</b><small>' + esc(labNames(c.v)) + '</small></div>').join("") + '</div>'
+      + '<p>' + esc(p.why) + '</p><p class="ear">' + esc(p.tip) + '</p>'
+      + '<div class="row">'
+      + '<button class="btn primary" data-act="play" data-id="' + p.id + '" data-beat="0" data-mel="0">▶ Play</button>'
+      + '<button class="btn" data-act="play" data-id="' + p.id + '" data-beat="1" data-mel="0">▶ With beat</button>'
+      + '<button class="btn" data-act="play" data-id="' + p.id + '" data-beat="1" data-mel="1">▶ Beat + melody</button>'
+      + '</div><div class="row" style="margin-top:8px">'
+      + '<button class="btn" data-act="dl" data-id="' + p.id + '" data-what="chords">Chords .mid</button>'
+      + '<button class="btn" data-act="dl" data-id="' + p.id + '" data-what="mel">Melody .mid</button></div></div>';
+  });
+  h += '</div>';
+
+  h += '<h3 class="lab-sub">Three song recipes</h3><p class="hint lab-intro">Full blueprints you can follow in Live. Each uses one of the progressions above.</p><div class="recipes">';
+  LAB_RECIPES.forEach(r => {
+    const bars = r.sections.reduce((a, s) => a + s[1], 0), pr = LAB_PROGS.find(x => x.id === r.prog);
+    h += '<div class="card recipe"><h4>' + esc(r.name) + '</h4><p class="meta">' + r.bpm + ' BPM · ' + esc(r.key) + ' · ' + bars + ' bars · about ' + Math.round(bars * 240 / r.bpm) + ' s</p><p>' + esc(r.mood) + '</p>'
+      + '<p class="meta">Chords: ' + esc(pr.ch.map(c => c.n).join(" · ")) + '</p>'
+      + '<ol class="sect">' + r.sections.map(s => '<li><b>' + esc(s[0]) + '</b> <span>' + s[1] + ' bars</span> ' + esc(s[2]) + '</li>').join("") + '</ol>'
+      + '<p><b>Sounds:</b> ' + esc(r.sounds) + '</p><p><b>Effects:</b> ' + esc(r.fx) + '</p></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="card"><h2>Build your first lofi song</h2><p class="hint">Tick these off as you go. Progress saves in your browser.</p><ul class="lab-steps">';
+  LAB_STEPS.forEach((t, i) => { h += '<li><label><input type="checkbox" data-act="step" data-i="' + i + '"' + (S.lofi["s" + i] ? " checked" : "") + '> ' + esc(t) + '</label></li>'; });
+  h += '</ul></div>';
+
+  h += '<div class="card"><h2>Learn from songs you love</h2><p class="hint">Pick any lofi track you like and answer these six questions. It is the fastest way to train your ear, and you can send me the answers.</p><ol class="lab-list"><li>What is the tempo? Tap along or drop it into Live and check.</li><li>How many bars before something new enters?</li><li>Which layers come and go in each section?</li><li>Do the chords have 7ths or 9ths? Can you hear a chord that surprises you?</li><li>What makes the drums sound dusty: filter, swing or noise?</li><li>Where do you hear tape wobble, crackle or reverb?</li></ol></div>';
+  h += '</div>';
+  $("view-lofi").innerHTML = h;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#view-lofi [data-act]"); if (!b) return;
+  const act = b.dataset.act, p = LAB_PROGS.find(x => x.id === b.dataset.id);
+  if (act === "play") labPlay(b.dataset.id, b.dataset.beat === "1", b.dataset.mel === "1");
+  else if (act === "dl" && p){
+    const what = b.dataset.what;
+    download(buildMidi(labNotes(p, what), p.bpm, what === "chords" ? 0 : 1), "lofi-" + p.id + "-" + what + ".mid");
+  }
+});
+document.addEventListener("change", e => {
+  const b = e.target.closest('#view-lofi [data-act="step"]'); if (!b) return;
+  S.lofi = S.lofi || {}; S.lofi["s" + b.dataset.i] = b.checked; save();
+});
+
+/* ---------- Game audio ---------- */
+const G_LOOP_RULES = [
+  ["Pick a tempo that gives whole seconds","At 85 BPM, 16 bars is 45.18 s. At 80 BPM it is exactly 48 s. Use the calculator above to check."],
+  ["Loop 8 or 16 bars","Short enough to repeat without fatigue, long enough not to feel mechanical. Use 4-bar phrases inside it."],
+  ["Start on bar 1 and end on the last beat","Set Live's loop braces to exact bars, with no extra space before or after."],
+  ["Fold the reverb tail","Turn on Render as Loop in the export window. The tail after the last bar wraps onto the start, so the repeat has no gap."],
+  ["Avoid a hard cut at the seam","No note should start exactly on the final sample, and nothing should be held across the loop point unless its tail is folded."],
+  ["Keep tempo and warping clean","Do not warp loop audio at the end. A loop that is a few milliseconds off drifts out of sync with the stems."]
+];
+const G_LAYERS = [
+  ["Calm","Pad, soft keys, quiet bass, texture","Exploring, menus, safe areas"],
+  ["Active","Everything in Calm, plus drums, a melody and a brighter filter","Walking into danger, timers, puzzles"],
+  ["Intense","Everything in Active, plus extra percussion, a higher octave, open filters","Combat, chases, final stretch"]
+];
+const G_STEMS = [
+  "Group your tracks into three groups in Live: Calm, Active and Intense. Each group holds only the parts that belong to that layer.",
+  "Each layer must run the full length from bar 1, even if it is silent for part of it. Equal lengths keep them in sync.",
+  "Leave headroom. If all three layers play at once they add up, so keep each one peaking around -9 dB and the master out around -6 dB.",
+  "Keep effects on the tracks, not the master, so every stem carries its own reverb and filtering. Skip the master limiter on stems.",
+  "In File > Export Audio/Video, set Rendered Track to All Individual Tracks, or export each group on its own. Turn on Include Return and Master Effects if you want the reverb baked in.",
+  "Turn on Render as Loop, set the sample rate to 44.1 kHz, bit depth to 16 or 24, and leave Normalize off so the stems keep their relative volumes.",
+  "Name them clearly: forest_calm.wav, forest_active.wav, forest_intense.wav. Check that all three files have exactly the same length."
+];
+const G_UNITY = [
+  ["File format","Import the WAV files. Unity compresses them itself, so don't export MP3, which adds a small gap at the start and breaks seamless loops."],
+  ["Load Type","Streaming for long music, Compressed In Memory for medium clips, Decompress On Load only for short effects."],
+  ["Compression Format","Vorbis, quality around 70%. It loops without a gap, and the file stays small."],
+  ["Preload Audio Data","On, so playback starts immediately. Turn Force To Mono off."],
+  ["AudioSource","Play On Awake off, Loop on. Put each stem on its own AudioSource."],
+  ["Start them together","Use PlayScheduled with the same AudioSettings.dspTime so the layers stay in sync."],
+  ["Fade volumes","Drive each stem's volume from a game variable, and use MoveTowards so changes never jump."]
+];
+const G_TROUBLE = [
+  ["Click at the loop point","The tail wasn't folded or something starts on the last sample. Render as Loop, then check the seam with the Loop test."],
+  ["A gap before it repeats","The file has trailing silence or it's an MP3. Export WAV and tighten the end of the loop."],
+  ["Stems slowly drift apart","They were started with separate Play calls. Use PlayScheduled with one start time."],
+  ["One stem is louder than expected","Normalize was on during export. Turn it off and export again."],
+  ["Music cuts out on scene change","The AudioSource lives on a scene object. Put the music object on DontDestroyOnLoad."]
+];
+const G_SCRIPT = `using UnityEngine;
+
+public class AdaptiveMusic : MonoBehaviour
+{
+    [SerializeField] AudioSource calm, active, intense;
+    [Range(0f, 1f)] public float intensity;   // set this from gameplay
+    public float fadeSpeed = 0.5f;            // units per second
+    float smooth;
+
+    void Start()
+    {
+        double start = AudioSettings.dspTime + 0.25;
+        foreach (var s in new[] { calm, active, intense })
+        {
+            s.loop = true;
+            s.playOnAwake = false;
+            s.PlayScheduled(start);          // same start time keeps them in sync
+        }
+    }
+
+    void Update()
+    {
+        smooth = Mathf.MoveTowards(smooth, intensity, fadeSpeed * Time.deltaTime);
+        calm.volume = 1f;
+        active.volume = Mathf.Clamp01(smooth * 2f);        // fades in from 0 to 0.5
+        intense.volume = Mathf.Clamp01(smooth * 2f - 1f);  // fades in from 0.5 to 1
+    }
+}`;
+function renderGame(){
+  let h = '<div class="lab"><h2 class="lab-h">Game audio</h2><p class="goal">How to build loops and stems that behave in a game, export them from Live, and play them in Unity.</p>';
+  h += '<div class="card"><h2>Loop length calculator</h2><p class="hint">Enter your tempo and bar count to see how long the loop should be and how many samples Unity should read.</p>'
+    + '<div class="kb-controls"><label class="field">BPM<input class="num-in" id="gBpm" type="number" min="40" max="200" value="85"></label>'
+    + '<label class="field">Bars<input class="num-in" id="gBars" type="number" min="1" max="64" value="16"></label></div>'
+    + '<p class="today" id="gCalc"></p></div>';
+  h += '<div class="card"><h2>Making a game loop</h2><ul class="g-list">' + G_LOOP_RULES.map(r => '<li><b>' + esc(r[0]) + '.</b> ' + esc(r[1]) + '</li>').join("") + '</ul></div>';
+  h += '<h3 class="lab-sub">Stems for adaptive music</h3><p class="hint lab-intro">Stems are the same loop split into layers. The game fades them in and out, so the music follows the action.</p><div class="sound-grid">'
+    + G_LAYERS.map(l => '<div class="card sound"><h4>' + esc(l[0]) + '</h4><b>What plays</b><ul><li>' + esc(l[1]) + '</li></ul><b>When to use it</b><ul><li>' + esc(l[2]) + '</li></ul></div>').join("") + '</div>';
+  h += '<div class="card" style="margin-top:14px"><h2>Exporting stems from Live</h2><ol class="g-list">' + G_STEMS.map(t => '<li>' + esc(t) + '</li>').join("") + '</ol></div>';
+  h += '<h3 class="lab-sub">Loading it in Unity</h3><div class="card"><dl class="g-dl">' + G_UNITY.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join("") + '</dl></div>';
+  h += '<div class="card"><h2>Starter script</h2><p class="hint">Attach this to an empty GameObject, drag your three stems onto the AudioSources, and set intensity from your game code. Calm always plays, Active fades in first, then Intense.</p><pre class="code" id="gCode"></pre><div class="row"><button class="btn primary" data-gact="copy">Copy script</button></div></div>';
+  h += '<div class="card"><h2>If something sounds wrong</h2><dl class="g-dl">' + G_TROUBLE.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join("") + '</dl></div></div>';
+  $("view-game").innerHTML = h;
+  $("gCode").textContent = G_SCRIPT;
+  gCalc();
+}
+function gCalc(){
+  const bpm = Math.max(40, Math.min(200, Number($("gBpm").value) || 85)), bars = Math.max(1, Math.round(Number($("gBars").value) || 16));
+  const sec = bars * 4 * 60 / bpm;
+  $("gCalc").innerHTML = 'Length: <b>' + sec.toFixed(3) + ' s</b> · ' + Math.round(sec * 44100).toLocaleString() + ' samples at 44.1 kHz · ' + Math.round(sec * 48000).toLocaleString() + ' at 48 kHz' + (Math.abs(sec - Math.round(sec * 10) / 10) < 0.0005 ? '' : ' <span class="meta">(not a tidy number, so tell Live the exact bar length and trust the bars, not the clock)</span>');
+}
+document.addEventListener("input", e => { if (e.target.id === "gBpm" || e.target.id === "gBars") gCalc(); });
+document.addEventListener("click", e => {
+  const b = e.target.closest('[data-gact="copy"]'); if (!b) return;
+  const done = () => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy script"; }, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(G_SCRIPT).then(done, () => toast("Select the code and copy it"));
+  else toast("Select the code and copy it");
+});
 
 load();
 applyKbMode();
