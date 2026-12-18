@@ -10,6 +10,8 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 - **Lofi lab**: song structure, finding sounds and effects in Live Intro, seven playable chord progressions with sample melodies (download as .mid), three song recipes and a build checklist
 - **Game audio**: loop and stem rules, a loop length calculator, exporting from Live, Unity import settings and a starter crossfade script
 
+- **Step-by-step lessons**: every task in the 12 weeks has a collapsible how-to with numbered steps, an example, and diagrams, animated piano rolls and Hear it buttons where they help
+
 ## No keyboard yet?
 
 The course starts in no-keyboard mode. Week 1-7 lessons that need a MIDI keyboard use Live's Computer MIDI Keyboard (press M), the piano roll, Live's Scale and Chord devices and the on-screen keyboard here instead. Theory, drums, mixing, effects and Unity weeks are unchanged. Tick **I have my Launchkey** at the top when it arrives to switch to the original lessons. Your progress is kept either way.

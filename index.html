@@ -96,6 +96,49 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
 .wk .f{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
 
 
+
+/* How-to lessons */
+.howto{margin:6px 0 0 38px}
+.howto summary{cursor:pointer;color:var(--lamp);font-weight:700;padding:6px 0;list-style:none}
+.howto summary::before{content:"▸ ";}
+.howto[open] summary::before{content:"▾ ";}
+.howto-in{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:4px 0 8px}
+.howto .why{color:var(--sage);margin:0 0 10px}
+.hsteps{margin:0 0 12px;padding-left:22px}
+.hsteps li{margin-bottom:9px}
+.hsteps li::marker{color:var(--lamp);font-weight:700}
+.example{background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:10px 0}
+.example p{margin:4px 0 0;color:var(--muted)}
+.tipbox{border-left:3px solid var(--lamp);padding:4px 12px;color:var(--muted);margin:10px 0 0}
+kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:.85em;font-family:inherit}
+.hear-row{margin:8px 0 0}
+.viz-fig{margin:12px 0;max-width:640px}
+.viz-fig figcaption{color:var(--muted);font-size:.85rem;margin-top:4px}
+.viz{width:100%;height:auto;display:block}
+.vt{fill:var(--muted);font-size:11px;font-family:inherit}
+.l-t{fill:var(--text);font-weight:700}
+.c-t{fill:var(--text);font-weight:700;font-size:12px}
+.k-dim{fill:var(--muted)}
+.k-lbl{fill:var(--bg);font-weight:700}
+.r-n{fill:var(--muted);font-size:10px}
+.k-w{fill:#EFE6D6}.k-b{fill:#2E2745;stroke:#120F24}.k-on{fill:var(--lamp)}
+.r-wht{fill:var(--surface-2)}.r-blk{fill:rgba(0,0,0,.18)}
+.r-bar{stroke:var(--muted);stroke-width:1;opacity:.6}.r-beat{stroke:var(--line);stroke-width:1}
+.r-note{fill:var(--lamp)}.r-drum{fill:var(--sage)}
+.r-play{fill:var(--rose);opacity:.85}
+.d-on{fill:var(--lamp)}.d-off{fill:var(--surface-2)}.d-beat{fill:#352d57}
+.c-src{fill:rgba(244,184,96,.2);stroke:var(--lamp)}.c-fx{fill:var(--surface-2);stroke:var(--line)}
+.c-arr{fill:none;stroke:var(--muted);stroke-width:1.5}
+.l-win{fill:var(--bg);stroke:var(--line)}.l-top,.l-brw,.l-main,.l-dev{fill:var(--surface);stroke:var(--line)}
+.l-clip{fill:var(--lamp)}.l-clip2{fill:var(--sage)}.l-slot{fill:var(--surface-2)}
+.l-clip + text,.l-clip2 + text{fill:var(--bg)}
+.sw-a{fill:var(--lamp)}.sw-b{fill:#b98436}
+.env{fill:rgba(244,184,96,.15);stroke:var(--lamp);stroke-width:2}
+.wav{fill:none;stroke-width:2}.wav.bad{stroke:var(--rose)}.wav.good{stroke:var(--sage)}
+.seam{stroke:var(--text);stroke-dasharray:4 3}
+.n-on{fill:var(--lamp)}.n-off{fill:var(--surface-2)}
+.l-clip + text.c-t,.l-clip2 + text.c-t{fill:var(--bg)}
+
 /* Lofi lab */
 .lab-h{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em}
 .lab-sub{font-size:1.5rem;font-weight:800;margin:30px 0 6px}
@@ -651,7 +694,7 @@ function renderWeek(){
             <input type="checkbox" data-task="${id}" ${done ? "checked" : ""}>
             <span class="box" aria-hidden="true"></span>
             <span class="tx"><strong>${esc(t[0])}</strong><span class="detail">${esc(t[1])}</span></span>
-          </label></li>`;
+          </label>${howtoHTML(w.n, i)}</li>`;
         }).join("")}
       </ol>
       <div id="assign" class="assign"></div>
@@ -2177,6 +2220,431 @@ document.addEventListener("click", e => {
   if (navigator.clipboard) navigator.clipboard.writeText(G_SCRIPT).then(done, () => toast("Select the code and copy it"));
   else toast("Select the code and copy it");
 });
+
+/* ---------- Visual how-tos ---------- */
+const BLACK = [1,3,6,8,10];
+const svgBox = (w, h, inner, label, cap) => '<figure class="viz-fig"><svg viewBox="0 0 ' + w + ' ' + h + '" style="max-width:' + Math.min(640, Math.round(w * 1.5)) + 'px" class="viz" role="img" aria-label="' + esc(label) + '">' + inner + '</svg>' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
+const vT = (x, y, t, cls, anchor) => '<text x="' + x + '" y="' + y + '" class="' + (cls || "vt") + '"' + (anchor ? ' text-anchor="' + anchor + '"' : "") + '>' + esc(t) + '</text>';
+const vR = (x, y, w, h, cls, rx) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx == null ? 4 : rx) + '" class="' + cls + '"/>';
+function vKeys(lo, hi, hl, cap){
+  const whites = []; for (let m = lo; m <= hi; m++) if (!BLACK.includes(m % 12)) whites.push(m);
+  const ww = 34, W = whites.length * ww, set = new Set(hl || []);
+  let s = "";
+  whites.forEach((m, i) => { s += vR(i * ww, 0, ww - 2, 120, set.has(m) ? "k-w k-on" : "k-w", 5); if (set.has(m)) s += vT(i * ww + ww / 2 - 1, 108, PCN[m % 12].replace("♯","#").replace("♭","b"), "vt k-lbl", "middle"); else if (m % 12 === 0) s += vT(i * ww + ww / 2 - 1, 108, "C" + (Math.floor(m / 12) - 1), "vt k-dim", "middle"); });
+  whites.forEach((m, i) => { if (BLACK.includes((m + 1) % 12) && m + 1 <= hi){ const x = i * ww + ww - 10; s += vR(x, 0, 20, 72, set.has(m + 1) ? "k-b k-on" : "k-b", 3); } });
+  return svgBox(W, 124, s, "Keyboard diagram", cap);
+}
+function vRoll(name, cap){
+  const R = ROLLS[name]; if (!R) return "";
+  const cols = R.bars * 16, cw = 14, lh = 10, lo = Math.min(...R.n.map(x => x[1])) - 1, hi = Math.max(...R.n.map(x => x[1])) + 1;
+  const rows = hi - lo + 1, W = cols * cw + 34, H = rows * lh + 6;
+  let s = "";
+  for (let r = 0; r < rows; r++){ const m = hi - r; s += vR(34, r * lh + 3, cols * cw, lh, BLACK.includes(m % 12) ? "r-blk" : "r-wht", 0); if (m % 12 === 0 || m === hi || m === lo) s += vT(30, r * lh + 11, PCN[m % 12].replace("♯","#").replace("♭","b") + (Math.floor(m / 12) - 1), "vt r-n", "end"); }
+  for (let c = 0; c <= cols; c += 4) s += '<line x1="' + (34 + c * cw) + '" y1="3" x2="' + (34 + c * cw) + '" y2="' + (H - 3) + '" class="' + (c % 16 === 0 ? "r-bar" : "r-beat") + '"/>';
+  R.n.forEach(n => { s += vR(34 + n[0] * cw + 1, (hi - n[1]) * lh + 4, Math.max(4, n[2] * cw - 2), lh - 2, R.drum ? "r-note r-drum" : "r-note", 2); });
+  const dur = R.bars * 4 * 60 / R.bpm;
+  s += '<rect x="34" y="3" width="2" height="' + (H - 6) + '" class="r-play"><animate attributeName="x" from="34" to="' + (34 + cols * cw) + '" dur="' + dur.toFixed(2) + 's" repeatCount="indefinite"/></rect>';
+  return svgBox(W, H, s, R.label, cap || R.label);
+}
+function vDrums(name, cap){
+  const P = DPAT[name]; if (!P) return "";
+  const cw = 26, lh = 26, W = 70 + 16 * cw, H = P.rows.length * lh + 22;
+  let s = "";
+  P.rows.forEach((r, ri) => {
+    s += vT(60, ri * lh + 22, r[0], "vt r-n", "end");
+    for (let i = 0; i < 16; i++){
+      const on = r[1][i] === "1", off = (P.swing && i % 2) ? cw * P.swing : 0;
+      s += vR(66 + i * cw + off, ri * lh + 6, cw - 3, lh - 5, on ? "d-on" : ((i % 4 === 0) ? "d-off d-beat" : "d-off"), 4);
+    }
+  });
+  for (let i = 0; i < 16; i += 4) s += vT(66 + i * cw + 10, H - 4, String(i / 4 + 1), "vt k-dim");
+  return svgBox(W, H, s, P.label, cap || P.label);
+}
+function vChain(list, cap){
+  const bw = 112, gap = 24, W = list.length * (bw + gap) - gap + 4, H = 64;
+  let s = "";
+  list.forEach((t, i) => {
+    const x = i * (bw + gap) + 2, parts = t.split("|");
+    s += vR(x, 6, bw, 52, i === 0 ? "c-src" : "c-fx", 10);
+    s += vT(x + bw / 2, parts[1] ? 28 : 36, parts[0], "vt c-t", "middle");
+    if (parts[1]) s += vT(x + bw / 2, 46, parts[1], "vt k-dim", "middle");
+    if (i) s += '<path d="M' + (x - gap + 2) + ' 32 H' + (x - 2) + ' M' + (x - 8) + ' 27 L' + (x - 2) + ' 32 L' + (x - 8) + ' 37" class="c-arr"/>';
+  });
+  return svgBox(W, H, s, "Signal chain: " + list.join(", "), cap);
+}
+function vLayout(){
+  let s = vR(0, 0, 640, 300, "l-win", 10);
+  s += vR(8, 8, 624, 26, "l-top", 6) + vT(20, 26, "Transport: Play, Record, Tempo, Metronome", "vt l-t");
+  s += vR(8, 42, 150, 190, "l-brw", 6) + vT(83, 62, "Browser", "vt l-t", "middle") + vT(20, 86, "Sounds", "vt k-dim") + vT(20, 106, "Drums", "vt k-dim") + vT(20, 126, "Instruments", "vt k-dim") + vT(20, 146, "Audio Effects", "vt k-dim") + vT(20, 166, "MIDI Effects", "vt k-dim") + vT(20, 186, "Clips, Samples", "vt k-dim");
+  s += vR(166, 42, 466, 190, "l-main", 6) + vT(399, 62, "Session or Arrangement view (Tab switches)", "vt l-t", "middle");
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) s += vR(180 + c * 70, 78 + r * 46, 62, 38, (r + c) % 3 === 0 ? "l-clip" : "l-slot", 5);
+  s += vR(8, 240, 624, 52, "l-dev", 6) + vT(320, 262, "Detail view: devices and effects on the left, clip or piano roll on the right", "vt l-t", "middle") + vT(320, 280, "Click a track or double-click a clip to fill this area", "vt k-dim", "middle");
+  return svgBox(640, 300, s, "Layout of the Ableton Live window", "The four areas you will use all the time: transport on top, browser on the left, the main view, and the detail view along the bottom.");
+}
+function vViews(){
+  let s = vT(150, 16, "Session view: clips in a grid", "vt l-t", "middle") + vT(470, 16, "Arrangement view: a timeline", "vt l-t", "middle");
+  for (let t = 0; t < 4; t++){ s += vT(20, 52 + t * 38, "T" + (t + 1), "vt k-dim"); for (let c = 0; c < 4; c++) s += vR(44 + c * 62, 34 + t * 38, 56, 30, (t * 3 + c) % 3 === 0 ? "l-clip" : "l-slot", 5); }
+  s += vT(150, 196, "Click a clip to launch it. Great for jamming.", "vt k-dim", "middle");
+  for (let t = 0; t < 4; t++){ s += vT(340, 52 + t * 38, "T" + (t + 1), "vt k-dim"); }
+  [[0,0,2],[2,0,2],[0,1,4],[1,2,2],[3,2,1],[0,3,3]].forEach(a => { s += vR(364 + a[0] * 60, 34 + a[1] * 38, a[2] * 60 - 4, 30, "l-clip", 5); });
+  s += vT(470, 196, "Clips sit in time, left to right. Great for finishing.", "vt k-dim", "middle");
+  return svgBox(640, 220, s, "Session view compared with Arrangement view", "Same clips, two ways to use them. Press Tab to switch.");
+}
+function vNotes(){
+  const rows = [["Whole note",1],["Half note",2],["Quarter note",4],["Eighth note",8],["16th note",16]];
+  let s = "";
+  rows.forEach((r, i) => { s += vT(100, i * 30 + 22, r[0], "vt r-n", "end"); const w = 480 / r[1]; for (let k = 0; k < r[1]; k++) s += vR(110 + k * w, i * 30 + 8, w - 3, 20, "d-on", 4); });
+  s += vT(110, 168, "One bar of 4/4. Count: 1 2 3 4 for quarter notes, 1 & 2 & for eighths.", "vt k-dim");
+  return svgBox(600, 178, s, "Note values in one bar", "How many of each note fit in one bar.");
+}
+function vSwing(){
+  const cw = 34;
+  let s = vT(60, 24, "Straight", "vt r-n", "end") + vT(60, 64, "Swung", "vt r-n", "end");
+  for (let i = 0; i < 8; i++){ s += vR(66 + i * cw * 2, 8, 22, 22, "d-on", 11); s += vR(66 + i * cw * 2 + (i % 1 ? 0 : cw), 8, 0, 0, "d-off", 0); }
+  for (let i = 0; i < 8; i++){ s += '<circle cx="' + (77 + i * cw * 2) + '" cy="19" r="10" class="sw-a"/><circle cx="' + (77 + i * cw * 2 + cw) + '" cy="19" r="8" class="sw-b"/>'; s += '<circle cx="' + (77 + i * cw * 2) + '" cy="59" r="10" class="sw-a"/><circle cx="' + (77 + i * cw * 2 + cw * 1.32) + '" cy="59" r="8" class="sw-b"/>'; }
+  s += vT(66, 100, "Swing pushes every second 16th note later. 50% is straight, 58 to 62% is the lofi bounce.", "vt k-dim");
+  return svgBox(66 + 8 * cw * 2 + 10, 110, s, "Straight versus swung 16th notes", "The light dots (the off-beats) move later when you add swing.");
+}
+function vEnv(){
+  let s = '<path d="M20 100 L90 14 L150 54 L330 54 L400 100" class="env"/>' + vT(55, 118, "Attack", "vt k-dim", "middle") + vT(120, 118, "Decay", "vt k-dim", "middle") + vT(240, 118, "Sustain", "vt k-dim", "middle") + vT(365, 118, "Release", "vt k-dim", "middle");
+  s += vT(210, 20, "Soft sounds: slow attack, long release", "vt l-t", "middle");
+  return svgBox(420, 126, s, "Attack, decay, sustain, release", "The four stages of a note. Lofi pads use a slow attack and a long release.");
+}
+function vSeam(){
+  const wav = (x, y, click) => { let d = "M" + x + " " + y; for (let i = 0; i <= 120; i++){ let v = Math.sin(i / 5) * 22 * (0.6 + 0.4 * Math.sin(i / 19)); if (click && i > 58) v += 30; d += " L" + (x + i * 2.4) + " " + (y - v); } return d; };
+  let s = vT(10, 14, "Bad seam: the end does not match the start, so you hear a click", "vt l-t") + '<path d="' + wav(10, 66, true) + '" class="wav bad"/><line x1="152" y1="24" x2="152" y2="106" class="seam"/>';
+  s += vT(10, 134, "Good seam: the reverb tail folds onto the start, so the repeat is smooth", "vt l-t") + '<path d="' + wav(10, 186, false) + '" class="wav good"/><line x1="152" y1="144" x2="152" y2="226" class="seam"/>';
+  s += vT(152, 240, "loop point", "vt k-dim", "middle");
+  return svgBox(310, 246, s, "A bad and a good loop seam", "The dashed line is where the loop restarts.");
+}
+function vStems(){
+  const L = [["Intense",["Percussion","Lead 8va","Open filter"],"l-clip"],["Active",["Drums","Melody","Bass"],"l-clip2"],["Calm",["Pad","Keys","Texture"],"l-slot"]];
+  let s = "";
+  L.forEach((l, i) => { s += vT(70, i * 50 + 30, l[0], "vt r-n", "end"); l[1].forEach((n, k) => { s += vR(80 + k * 140, i * 50 + 10, 134, 34, l[2], 6) + vT(147 + k * 140, i * 50 + 32, n, "vt c-t", "middle"); }); });
+  s += vT(80, 166, "Each layer is a separate WAV file. The game fades them in and out.", "vt k-dim");
+  return svgBox(520, 176, s, "Calm, active and intense stems", "Three stems that play together, with the quieter ones always underneath.");
+}
+function vMixer(){
+  const T = [["Keys",-9,-20],["Pad",-15,20],["Bass",-9,0],["Drums",-8,0],["Texture",-30,0]];
+  let s = "";
+  T.forEach((t, i) => { const x = 30 + i * 90, y = 14 + (-t[1]) * 2.2; s += vR(x + 20, 10, 8, 120, "d-off", 4) + vR(x + 12, y, 24, 12, "d-on", 3) + vT(x + 24, 150, t[0], "vt c-t", "middle") + vT(x + 24, 166, t[1] + " dB", "vt k-dim", "middle"); s += vT(x + 24, 184, t[2] === 0 ? "pan C" : (t[2] < 0 ? "pan L" + (-t[2]) : "pan R" + t[2]), "vt k-dim", "middle"); });
+  return svgBox(500, 194, s, "Example mixer levels", "A starting point: keys and bass up front, pad and texture tucked behind.");
+}
+function vIntervals(){
+  const steps = ["W","W","H","W","W","W","H"], names = ["C","D","E","F","G","A","B","C"];
+  let s = "";
+  names.forEach((n, i) => { const x = 30 + i * 70; s += '<circle cx="' + x + '" cy="40" r="20" class="' + ([0,2,4].includes(i) ? "n-on" : "n-off") + '"/>' + vT(x, 45, n, "vt c-t", "middle"); if (i < 7) s += vT(x + 35, 28, steps[i], "vt k-dim", "middle"); });
+  s += vT(30, 84, "W = whole step (two keys), H = half step (next key).", "vt k-dim") + vT(30, 100, "The glowing notes C, E and G make the C major chord.", "vt k-dim");
+  return svgBox(540, 110, s, "Steps of the major scale", "The major scale is W W H W W W H. Stack every other note for a triad.");
+}
+function vSong(){
+  let s = "", x = 4; const tot = LAB_SECTIONS.reduce((a, b) => a + b.bars, 0);
+  LAB_SECTIONS.forEach((p, i) => { const w = p.bars / tot * 520; s += vR(x, 6, w - 3, 38, i % 2 ? "l-clip2" : "l-clip", 6) + vT(x + w / 2, 28, p.name, "vt c-t", "middle") + vT(x + w / 2, 58, p.bars + " bars", "vt k-dim", "middle"); x += w; });
+  return svgBox(530, 66, s, "Song structure", "Intro, A, B, A again, outro.");
+}
+function vLoopBraces(){
+  let s = vR(10, 20, 520, 70, "l-main", 6);
+  for (let b = 0; b < 17; b++) s += '<line x1="' + (10 + b * 32.5) + '" y1="12" x2="' + (10 + b * 32.5) + '" y2="94" class="' + (b % 4 ? "r-beat" : "r-bar") + '"/>' + (b % 4 === 0 && b < 16 ? vT(14 + b * 32.5, 10, String(b + 1), "vt k-dim") : "");
+  s += vR(10, 14, 520, 5, "d-on", 2) + vR(30, 40, 400, 36, "l-clip", 5) + vT(230, 63, "your music", "vt c-t", "middle") + vT(270, 112, "The yellow bar is the loop brace. It must start on bar 1 and end on bar 17 for a 16-bar loop.", "vt k-dim", "middle");
+  return svgBox(540, 122, s, "Loop brace in Arrangement view", "Set the loop brace to an exact number of bars before you export.");
+}
+function visual(tok){
+  const [k, a, b] = tok.split(":");
+  switch (k){
+    case "layout": return vLayout();
+    case "views": return vViews();
+    case "keys": {
+      if (a === "cscale") return vKeys(60, 72, [60,62,64,65,67,69,71,72], "C major scale: all the white keys from C to C");
+      if (a === "cmaj") return vKeys(60, 71, [60,64,67], "C major chord: C, E and G");
+      if (a === "cmaj7") return vKeys(60, 71, [60,64,67,71], "Cmaj7: add the B");
+      if (a === "dm7") return vKeys(60, 72, [62,65,69,72], "Dm7: D, F, A, C");
+      if (a === "g7") return vKeys(55, 71, [55,59,62,65], "G7: G, B, D, F");
+      if (a === "pent") return vKeys(60, 72, [60,62,64,67,69,72], "C major pentatonic: C D E G A");
+      if (a === "dorian") return vKeys(62, 74, [62,64,65,67,69,71,72,74], "D Dorian: D to D on the white keys");
+      if (a === "computer") return vKeys(60, 72, [60,62,64,65,67,69,71,72], "Computer keys: A S D F G H J K play C D E F G A B C. W E T Y U are the black keys.");
+      return "";
+    }
+    case "roll": return vRoll(a);
+    case "drums": return vDrums(a);
+    case "notes": return vNotes();
+    case "swing": return vSwing();
+    case "env": return vEnv();
+    case "seam": return vSeam();
+    case "stems": return vStems();
+    case "mixer": return vMixer();
+    case "intervals": return vIntervals();
+    case "song": return vSong();
+    case "braces": return vLoopBraces();
+    case "chain": return vChain(CHAINS[a], CHAINCAP[a]);
+  }
+  return "";
+}
+const CHAINS = {
+  keys:["Drift|Analog Piano","Auto Filter|low-pass 3 kHz","Chorus-Ensemble|slow vibrato","Saturator|a little drive","Return A|Reverb"],
+  drums:["Drum Rack|Boom Bap Kit","Auto Filter|low-pass 6 kHz","Saturator|soft","Compressor|4:1, slow attack"],
+  master:["Track sends","Master|Saturator","Master|Compressor 2:1","Master|Limiter or Utility","Peaks about -6 dB"],
+  returns:["Track Send A","Return A|Reverb 100% wet","Master"],
+  vinyl:["Vinyl or noise loop","Auto Filter|cut highs and lows","Volume -30 dB","Master"]
+};
+const CHAINCAP = {
+  keys:"A warm keys chain, left to right.", drums:"A dusty drum chain.", master:"A light master chain: glue it, do not squash it.",
+  returns:"How a send works: a copy of the track goes to the return effect, and comes back mixed in.", vinyl:"Keep texture quiet and out of the reverb."
+};
+const ROLLS = {
+  cscale:{ label:"Piano roll: C major scale, one note per beat", bars:2, bpm:85, n:[[0,60,4],[4,62,4],[8,64,4],[12,65,4],[16,67,4],[20,69,4],[24,71,4],[28,72,4]] },
+  melody:{ label:"Example 4-bar melody in C major (white keys only)", bars:4, bpm:85, n:[[0,67,4],[4,64,2],[6,67,2],[8,72,6],[16,71,4],[20,69,2],[22,67,2],[24,64,6],[32,65,4],[36,69,4],[40,67,4],[44,64,4],[48,62,4],[52,64,4],[56,60,8]] },
+  variation:{ label:"The same melody with a different rhythm and a changed ending", bars:4, bpm:85, n:[[0,67,2],[2,64,2],[4,67,4],[8,72,4],[12,74,2],[14,72,2],[16,71,4],[20,69,2],[22,67,2],[24,64,6],[32,65,2],[34,67,2],[36,69,4],[40,67,4],[44,64,4],[48,62,4],[52,60,4],[56,67,8]] },
+  chords:{ label:"Chords drawn as stacked notes: Dm7, G7, Cmaj7 (the ii-V-I)", bars:3, bpm:85, n:[[0,50,16],[0,53,16],[0,57,16],[0,60,16],[16,43,16],[16,53,16],[16,55,16],[16,59,16],[32,48,16],[32,52,16],[32,55,16],[32,59,16]] },
+  voice:{ label:"Smooth voice leading: top notes barely move between chords", bars:4, bpm:80, n:[[0,53,16],[0,57,16],[0,60,16],[0,64,16],[16,53,16],[16,59,16],[16,62,16],[16,64,16],[32,52,16],[32,55,16],[32,59,16],[32,62,16],[48,57,16],[48,60,16],[48,64,16],[48,67,16]] },
+  bass:{ label:"Bass line following the chord roots (D, G, C, A)", bars:4, bpm:85, n:[[0,38,12],[12,45,4],[16,43,12],[28,50,4],[32,36,12],[44,43,4],[48,45,12],[60,40,4]] },
+  callresp:{ label:"Call and response: a 2-bar question, then a 2-bar answer", bars:4, bpm:85, n:[[0,72,4],[4,76,4],[8,79,8],[16,77,4],[20,76,4],[24,74,8],[32,72,4],[36,76,4],[40,79,8],[48,77,2],[50,76,2],[52,74,4],[56,72,8]] },
+  drumsbeat:{ label:"Drum notes in the piano roll: kick low, snare middle, hats high", bars:1, bpm:85, drum:true, n:[[0,36,2],[10,36,2],[4,38,2],[12,38,2],[0,42,1],[2,42,1],[4,42,1],[6,42,1],[8,42,1],[10,42,1],[12,42,1],[14,42,1]] }
+};
+const DPAT = {
+  backbeat:{ label:"Straight backbeat", rows:[["Hat","1010101010101010"],["Snare","0000100000001000"],["Kick","1000000010000000"]] },
+  lofi:{ label:"Lofi beat with the kick on the 'and' of 3", rows:[["Hat","1011101110111011"],["Snare","0000100000001000"],["Kick","1000000000100000"]] },
+  swung:{ label:"The same beat with swing", swing:.32, rows:[["Hat","1111111111111111"],["Snare","0000100000001000"],["Kick","1000000010000000"]] },
+  half:{ label:"Half-time: the snare lands on beat 3", rows:[["Hat","1010101010101010"],["Snare","0000000010000000"],["Kick","1000000000100000"]] }
+};
+/* hear buttons */
+function hearToken(tok){
+  const [k, a, b] = tok.split(":"), a_ = audioCtx(); if (!a_) return;
+  if (k === "scale"){ SCALES[b].iv.map(i => 60 + Number(a) + i).concat([72 + Number(a)]).forEach((m, i) => playNote(m, i * 0.28, 0.7)); }
+  else if (k === "chord"){ const base = 55 + ((Number(a) + 5) % 12); CHORDS[b].iv.forEach((i, j) => playNote(base + i, j * 0.05, 2.2)); }
+  else if (k === "roll"){ const R = ROLLS[a], st = 60 / R.bpm / 4; R.n.forEach(n => { if (R.drum) drumHit(n[1] === 36 ? "kick" : n[1] === 38 ? "snare" : "hat", a_.currentTime + n[0] * st); else playNote(n[1], n[0] * st, Math.max(0.3, n[2] * st), 0.7); }); }
+  else if (k === "beat"){
+    const P = DPAT[a], st = 60 / 85 / 4;
+    for (let bar = 0; bar < 2; bar++) for (let i = 0; i < 16; i++){ const t = a_.currentTime + 0.05 + (bar * 16 + i) * st + ((P.swing && i % 2) ? st * 0.32 : 0); P.rows.forEach(r => { if (r[1][i] === "1") drumHit(r[0].toLowerCase(), t); }); }
+  }
+}
+const HEARLBL = { "scale:0:major":"Hear the C major scale", "scale:9:minor":"Hear A minor", "chord:0:maj":"Hear C major", "chord:0:maj7":"Hear Cmaj7", "chord:2:m7":"Hear Dm7", "chord:7:dom7":"Hear G7", "chord:2:m9":"Hear Dm9", "chord:0:maj9":"Hear Cmaj9", "scale:0:majpent":"Hear the major pentatonic", "scale:2:dorian":"Hear D Dorian", "roll:melody":"Hear this melody", "roll:variation":"Hear the variation", "roll:chords":"Hear it (single notes)", "roll:bass":"Hear the bass line", "roll:callresp":"Hear call and response", "roll:drumsbeat":"Hear this drum pattern", "beat:backbeat":"Hear a straight beat", "beat:swung":"Hear a swung beat", "beat:half":"Hear half-time", "beat:lofi":"Hear the lofi beat", "roll:voice":"Hear it (single notes)", "roll:cscale":"Hear the scale", "chord:5:maj7":"Hear Fmaj7", "chord:4:m7":"Hear Em7", "chord:5:min":"Hear F minor", "chord:0:min":"Hear C minor", "scale:9:minpent":"Hear the minor pentatonic" };
+const fmtH = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<kbd>$1</kbd>");
+function howtoHTML(w, i){
+  const key = w + "-" + i, H = (S.kb === true && HOWTO_KB[key]) || HOWTO[key]; if (!H) return "";
+  let h = '<details class="howto"><summary>How to do this, step by step</summary><div class="howto-in">';
+  if (H.why) h += '<p class="why">' + fmtH(H.why) + '</p>';
+  h += '<ol class="hsteps">' + H.s.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol>';
+  if (H.ex) h += '<div class="example"><b>Example</b><p>' + fmtH(H.ex) + '</p></div>';
+  (H.v || []).forEach(t => { h += visual(t); });
+  if (H.hear && H.hear.length) h += '<div class="row hear-row">' + H.hear.map(t => '<button class="btn" data-hear="' + t + '">▶ ' + esc(HEARLBL[t] || "Hear it") + '</button>').join("") + '</div>';
+  if (H.tip) h += '<p class="tipbox">' + fmtH(H.tip) + '</p>';
+  return h + '</div></details>';
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-hear]"); if (b){ e.preventDefault(); hearToken(b.dataset.hear); } });
+
+/* ---------- Step-by-step lessons ---------- */
+const CHK = what => ({ s:["Take a screenshot: press `Windows+Shift+S`, drag a box around " + what + ", and the picture is copied for you.","Open a chat with me and paste it with `Ctrl+V`.","Add one line about what you were going for and what felt hard.","I'll reply with specific things to fix. Tick this box once you've sent it."] });
+const ASG = extra => ({ s:["Scroll down to the **Assignment** box under this checklist. It has everything you need to do the work and hand it in.","Read the brief at the top, then work through each slot.","Use the in-browser tools if they're offered. You can also build it in Live and upload a screenshot or an audio file."].concat(extra || []) });
+const HOWTO = {
+"1-0":{ why:"Do this once. Afterwards Live will make sound and your typing keys will play notes.",
+  s:["Open Ableton Live.","Go to **Options > Preferences**, then click the **Audio** tab.","Set **Driver Type** to **ASIO**. If you don't see one, install the driver that came with your headphones or audio interface, or the free ASIO4ALL driver, then reopen Live.","Pick your headphones or speakers under **Audio Output Device**, then click **Test** and listen for a tone.","Close Preferences. In the top-right corner, click the small keyboard icon, or press `M`. It lights up when the **Computer MIDI Keyboard** is on."],
+  ex:"With a piano on a MIDI track, press `A` on your keyboard. You should hear a C.", tip:"No sound? Check that the track's output says Master, the Master fader isn't all the way down, and that the Audio Output Device is your headphones." },
+"1-1":{ why:"Live has two screens for the same music. Knowing which one you're in removes most of the confusion.",
+  s:["Press `Tab`. The screen flips between **Session view** (a grid of clips) and **Arrangement view** (a timeline).","In Session view, every column is a track and every box is a clip slot. Click a slot's triangle to launch the clip, and use the triangle at the right of a row to launch a whole row of clips (a scene).","In Arrangement view, time runs left to right. This is where you build the finished song.","Look at the left side. The **Browser** has Sounds, Drums, Instruments, Audio Effects and more. Click each name and see what's inside.","Press `Tab` again to switch back."],
+  ex:"Think of Session as a sketchpad where you try ideas, and Arrangement as the page where the finished song goes.", v:["layout","views"] },
+"1-2":{ why:"Every melody and chord in this course is built from scales, so this is the base of everything.",
+  s:["Find a **C** on the piano diagram. It is always the white key just left of a pair of black keys.","Play the white keys from C up to the next C. That is the C major scale.","The pattern of steps is whole, whole, half, whole, whole, whole, half. A whole step skips a key, a half step goes to the next key.","In Live's Computer MIDI Keyboard, `Z` moves the keys down an octave and `X` moves them up. Try both.","Play the scale slowly, saying the note names out loud: C D E F G A B C."],
+  ex:"Press the button below, then play along on the Keyboard tab.", v:["keys:cscale","intervals"], hear:["scale:0:major"] },
+"1-3":{ why:"You'll make your first piece of music in Live in about five minutes.",
+  s:["Press `Ctrl+Shift+T` to add a MIDI track.","In the Browser, click **Sounds**, open **Piano & Keys**, and double-click any piano. It loads onto your track.","Double-click the tempo number at the top and type `85`, then press Enter.","Turn on the metronome (the button next to the tempo). Click the small arrow beside it and choose **1 Bar** for the count-in.","Click the round **arm** button on your track so it turns red. Press `M` to turn on the Computer MIDI Keyboard.","Click the round button on an empty clip slot to start recording. After the count-in, play the scale with `A S D F G H J K` going up, then back down.","Click the square stop button at the bottom of the track. Your clip now loops."],
+  ex:"If you'd rather click your notes in than play them, double-click an empty clip slot area, choose Insert MIDI Clip, double-click the new clip, and add notes with the mouse.", v:["roll:cscale"], hear:["roll:cscale"], tip:"Played a wrong note? Don't re-record. The next lesson shows how to fix it in the piano roll." },
+"1-4":{ why:"The piano roll lets you fix any note without playing it again.",
+  s:["Double-click your clip. The piano roll opens at the bottom of the screen. Each bar on the grid is a note.","Click a note and drag it up or down to change its pitch, or left and right to change when it plays.","Drag the right edge of a note to make it longer or shorter.","Press `Delete` to remove a note. Press `B` to switch on the pencil, then click to add a note.","With the clip selected, press `Ctrl+U` to quantize, which snaps the notes onto the grid so they're on the beat."],
+  ex:"Wrong note? Drag it down one row until it lands on a white key.", v:["roll:cscale"], tip:"Mistake? `Ctrl+Z` undoes it." },
+"1-5":{ why:"Short, regular practice beats one long session. Fifteen minutes is enough.",
+  s:["Open the **Practice** tab and read this week's warm-up scale.","Press **Start** and play the scale on the **Keyboard** tab, one slow note at a time.","Then do it again at medium speed.","Finally play it an octave higher. Log your minutes when the timer ends.","Try to do this 4 or 5 days this week, even for 10 minutes."],
+  tip:"If you notice you keep playing the same wrong note, slow down. Speed comes from slow practice." },
+"1-6":{ why:"This is your first small finished piece of music.",
+  s:["Scroll to the **Assignment** box. Record a 4-bar melody at 85 BPM with the in-browser recorder, or build it in Live.","Use only the white keys. End on C, because a melody sounds finished when it lands on its home note.","Mostly use neighbouring notes. Add one jump for interest.","Record a second version where you change the rhythm or the last few notes. That's your variation.","Optional: screenshot your two clips in Session view and upload it."],
+  ex:"The melody below starts on G, steps down to E, jumps up to C, and ends on C. The variation keeps the shape but changes the rhythm.", v:["roll:melody","roll:variation"], hear:["roll:melody","roll:variation"] },
+"1-7":CHK("your Session view with both clips"),
+
+"2-0":{ s:["Press `Ctrl+Shift+T` to add a new MIDI track.","In the Browser, click **Drums**. Open the **Chop and Swing** pack folder if you see it, or use **Drum Rack** kits such as Boom Bap Kit. Double-click a kit.","A grid of pads appears at the bottom. This is a **Drum Rack**: each pad holds one drum sound.","Click each pad with the mouse to hear it. Find the kick (deep thump), snare (sharp crack) and a closed hi-hat (short tick)."],
+  ex:"Pads are named after their sound, so look for words like Kick, Snare and Hat.", tip:"If you can't find the Chop and Swing pack, any kit in the Drums section works." },
+"2-1":{ why:"Rhythm is just counting. Once you can count 1 2 3 4, drum patterns make sense.",
+  s:["A bar in 4/4 has four beats. Count them out loud: 1, 2, 3, 4.","Notes get shorter by halves: whole note (4 beats), half (2), quarter (1), eighth (half a beat), sixteenth (a quarter of a beat).","The classic backbeat puts the **kick** on beats 1 and 3 and the **snare** on beats 2 and 4.","Add **hi-hats** on every eighth note to keep time.","Press the buttons below to hear it, and tap your finger on the beat."],
+  v:["notes","drums:backbeat"], hear:["beat:backbeat"] },
+"2-2":{ why:"You'll draw a beat in the piano roll. There's nothing to play and nothing to get wrong.",
+  s:["On your drum track, right-click an empty clip slot and choose **Insert MIDI Clip**. In the clip's Clip box, set the loop **Length** to 4 bars.","Double-click the clip. The piano roll shows each pad's name on the left.","Right-click the grid, choose **Fixed Grid**, then **1/16**.","Press `B` for the pencil. Click once on the kick row at beat 1 and again at beat 3. Click on the snare row at beats 2 and 4.","Click the closed hi-hat row on every other grid line.","Press the Space bar to listen. Copy the bar across all four bars: select the notes, then press `Ctrl+D`."],
+  ex:"The pattern below is the grid you should see. Each box is one 16th note.", v:["drums:backbeat","roll:drumsbeat"], hear:["beat:backbeat"] },
+"2-3":{ why:"Swing makes the beat bounce instead of marching. It's the lofi secret.",
+  s:["Click the clip, then press `Ctrl+U` to quantize if you drew by hand and want exact timing.","Open **View > Show Groove Pool**.","In the Browser, open **Grooves** and find something like **MPC 16 Swing**. Drag it onto your drum clip.","In the Groove Pool, raise the **Amount** so you can hear the swing. Start at 60 to 70%.","Try swing values between 58 and 62. Stop when it makes you want to nod your head.","Click **Commit** to bake the swing into the notes."],
+  ex:"The light dots are the off-beat 16th notes. Swing delays them a little.", v:["swing"], hear:["beat:swung"] },
+"2-4":{ why:"Real drummers never hit every note equally. Varying volume makes the beat breathe.",
+  s:["Double-click the clip and look at the velocity bars along the bottom of the piano roll.","Click the first hat note, then drag its bar. Taller bars are louder.","Make hats on the beat louder (about 100) and the ones in between quieter (about 60 to 70).","Sprinkle in a couple of very quiet hats (about 40) as ghost notes.","Listen. The beat should feel looser."],
+  ex:"Beat 1: 100. The 'and': 60. Beat 2: 95. The 'and': 55. Repeat.", tip:"Click and drag across the bars to draw a whole row of velocities at once." },
+"2-5":ASG(["Straight: kick on 1 and 3, snare on 2 and 4, hats on eighths.","Swung: the same backbeat, swing at 60%.","Half-time: the snare lands on beat 3 only, kick on 1 and the 'and' of 3."]),
+"2-6":CHK("your three drum clips"),
+
+"3-0":{ why:"A chord is three or more notes played together. Triads are the simplest.",
+  s:["Start on any note, for example **C**.","Skip a note and take the next one: that's the third (E).","Skip another note and take the next: that's the fifth (G). **C E G** is a C major triad.","Count the half steps. From C to E is 4. From E to G is 3. That is the major sound.","Flip it: 3 half steps then 4 gives a minor chord. C Eb G is C minor."],
+  ex:"Hear the difference between major and minor on the same root.", v:["keys:cmaj","intervals"], hear:["chord:0:maj","chord:0:min"] },
+"3-1":{ why:"Adding a fourth note turns a plain chord into something jazzy.",
+  s:["Take a triad and add the 7th note above the root.","**Major 7th (maj7)**: major triad plus a note one half step below the root, for example C E G B.","**Minor 7th (m7)**: minor triad plus a note two half steps below the root, for example D F A C.","**Dominant 7th (7)**: major triad plus two half steps below the root, for example G B D F.","Chain three of them together: **Dm7, then G7, then Cmaj7**. This is the ii-V-I, the most useful progression in jazz and lofi."],
+  v:["keys:dm7","keys:g7","keys:cmaj7"], hear:["chord:2:m7","chord:7:dom7","chord:0:maj7"] },
+"3-2":{ why:"Drawing chords is quicker and more accurate than playing them.",
+  s:["Make a new MIDI track with a piano and an empty 4-bar clip (right-click a slot > **Insert MIDI Clip**).","Double-click the clip. Press `B` for the pencil and click a note at the start of bar 1.","Add the other chord notes directly above it on the same beat. Stack them one grid column wide.","Drag the right edge of each note so it lasts the full bar. A quicker way: select the stacked notes and drag the right edge of any one.","Select a whole chord and press `Ctrl+D` to copy it, then drag it to the next bar.","Move a selected chord up or down with the arrow keys. `Shift+Up` jumps a whole octave.","To copy a clip, click it, press `Ctrl+C`, click another slot, press `Ctrl+V`."],
+  ex:"Below is Dm7, G7 and Cmaj7 drawn as stacked notes.", v:["roll:chords"], hear:["roll:chords"] },
+"3-3":{ why:"Live can build chords from single notes, so you can stay in key while you learn.",
+  s:["In the Browser, open **MIDI Effects** and drag **Scale** onto your piano track so it sits before the instrument.","In the Scale device, set **Base** to C and the scale to **Major**.","Now drag the **Chord** device after it. Switch on a few of its steps (for example +4 and +7 semitones) and each single note you draw becomes a chord.","Play or draw just one note, such as C, and listen: you should hear C E G.","Now draw the same chords by hand to see what the device is doing for you."],
+  ex:"Notes outside C major get pulled to a note inside it. That makes it very hard to play a wrong note.", tip:"If you don't see a device, your edition of Live may not include it. Everything in this lesson can also be drawn by hand." },
+"3-4":{ s:["Open **Practice** and press Start.","On the **Keyboard** tab, pick Dm7, play it, then G7, then Cmaj7. Listen to how G7 pulls toward Cmaj7.","Do it in C, then F (Gm7, C7, Fmaj7), then G (Am7, D7, Gmaj7).","Draw the same three chords into a clip in Live once this week."],
+  tip:"Say the chord names out loud as you go. It helps them stick." },
+"3-5":{ why:"Writing one progression and moving it into three keys teaches you how chords relate.",
+  s:["Pick a four-chord progression, such as Cmaj7, Am7, Dm7, G7. One chord per bar.","Record or draw it in C using the recorder in the Assignment box.","For F, move every note up 5 half steps. In Live: select all notes and press `Up` five times, or type in a Transpose box.","For G, move every note up 7 half steps from C.","Check that you land on the new chord names in the table below.","Record all three and submit."],
+  ex:"C: Cmaj7, Am7, Dm7, G7.  F: Fmaj7, Dm7, Gm7, C7.  G: Gmaj7, Em7, Am7, D7." },
+"3-6":CHK("the three clips or the piano roll"),
+
+"4-0":{ why:"The bass is the floor under your chords. Keep it simple and it will sound great.",
+  s:["Add a MIDI track and load **Instruments > Drift > Analog Bass**.","Make a 4-bar clip and open it. Look at your chord names: Dm7, G7, Cmaj7, Am7.","Draw the root note of each chord in the lower part of the roll (octaves 1 and 2). D, G, C, A.","Hold each note for most of the bar. Leave a small gap before the next chord.","Add a short passing note at the end of one bar, one step toward the next root."],
+  ex:"The bass line below follows the roots of the progression, and it adds one passing note.", v:["roll:bass"], hear:["roll:bass"] },
+"4-1":{ why:"Five-note scales avoid the notes that can clash, so almost anything you play sounds good.",
+  s:["Major pentatonic is the major scale without its 4th and 7th: **C D E G A**.","Minor pentatonic is **A C D E G**, the same notes starting on A.","Play only those notes on the keyboard. Try a short, repeating pattern.","Hear how C D E G A sound happy, and A C D E G sound moody."],
+  v:["keys:pent"], hear:["scale:0:majpent","scale:9:minpent"] },
+"4-2":{ why:"A melody feels natural when one phrase asks and the next one answers.",
+  s:["Write a 2-bar phrase that ends on a note that feels unfinished, for example the 2nd or 5th of the scale. That's the call.","Write another 2-bar phrase that starts the same but ends on the home note (C). That's the response.","Use a repeated rhythm. Repetition makes it feel like a tune.","Leave rests. Space is part of lofi.","Play it with your drums and chords."],
+  ex:"The first two bars end on a high G (a question). The last two end back on C.", v:["roll:callresp"], hear:["roll:callresp"] },
+"4-3":{ why:"A basic balance already makes your loop sound professional.",
+  s:["Switch to Session view and look at the faders.","Start with every track fader at about -12 dB.","Bring the drums up until they sound right, then the bass, then chords, then the melody.","Pan things slightly: chords a little left, melody a little right. Leave kick, snare and bass in the center.","Check that the master level never touches red. If it does, pull everything down together."],
+  ex:"The faders below are a reasonable place to start.", v:["mixer"] },
+"4-4":{ s:["Put each part (drums, chords, bass, melody) into its own clip in the same Session row, or make several clips per track.","Click a clip's triangle to launch it. Clips start on the next bar.","Launch different combinations: drums alone, drums and bass, everything.","Click the stop square under a track to take it out.","Press the Record button in the top bar, then launch clips to capture a performance in the Arrangement."],
+  ex:"A good order to try: chords, then add bass, then drums, then melody." },
+"4-5":{ s:["Make sure each clip is 8 bars long: open the clip and set its loop length to 8.","Launch drums, chords, bass and melody together.","Listen to the whole 8 bars on loop. Fix anything that clashes.","Save your Live set (`Ctrl+S`).","To export: select 8 bars in Arrangement, press `Ctrl+L`, then **File > Export Audio/Video** and choose WAV."],
+  ex:"You can export it later. Week 10 covers exporting loops properly.", v:["braces"] },
+"4-6":CHK("your Session view"),
+"5-0":{ why:"Free plugins give you extra instruments. This is a one-time setup.",
+  s:["Go to the Spitfire Audio website, download the free **Spitfire Audio** app, and make a free account.","In the app, find **LABS** and install a few: **Soft Piano** is a great start for lofi.","In Live, open **Options > Preferences > Plug-ins**. Turn on **Use VST3 System Folders**, then click **Rescan** if it's there.","Close Preferences. In the Browser, click **Plug-ins**. LABS should be listed.","Drag **LABS** onto a MIDI track and choose Soft Piano from its menu."],
+  tip:"If LABS doesn't show up, restart Live. If it still doesn't, make sure Live Intro's plug-in support is on in Preferences, and ask me." },
+"5-1":{ why:"Simpler turns any recording into a playable instrument.",
+  s:["In the Browser, click **Samples**, or open your own folder of sounds in Windows.","Drag one sound onto an empty MIDI track. Live creates a **Simpler** device.","Click a note with the computer keyboard or draw a note in a clip to hear it. Each note plays the sample at a different pitch.","Try the **Loop** or **Snap** buttons to change how the sample plays.","Use the **Filter** and **Envelope** sections to soften the sound."],
+  ex:"Try a short vinyl crackle or a single piano note. Played at lower notes it sounds slower and darker." },
+"5-2":{ why:"Drift is a friendly synth that comes with Live Intro. A few knobs get you warm pad and bass sounds.",
+  s:["Load **Instruments > Drift** onto a MIDI track and pick any preset.","Find the **Filter** section. Lower the **Cutoff** until the sound mellows out.","Open the **Amp envelope**. For a pad, set **Attack** to about 200 ms and **Release** to about 1.5 s.","For a bass, keep Attack at 0, set Release short, and choose a simple wave shape such as sine or triangle.","Press **Save** (the disk icon) to keep your favourite sound."],
+  v:["env"], ex:"Pad: attack 200 ms, release 1.5 s, cutoff about 1 kHz. Bass: attack 0, release 50 ms, cutoff about 300 Hz." },
+"5-3":{ why:"Macro knobs put the most useful controls under your mouse.",
+  s:["Load a Drift preset that shows a rack of knobs in the device view.","Play a short loop and drag the **Cutoff** or **Attack** knob while it plays.","Notice how the sound brightens, softens, or swells.","When you like a sound, click the **Save** icon and name it."],
+  tip:"If you have the Launchkey later, you can map your own knobs to these." },
+"5-4":{ why:"Timbre is the colour of a sound. Lofi uses soft, round, dark colours.",
+  s:["Play the same chord with a bright piano and a muffled one. Notice how the muffled one feels calmer.","Lower the filter cutoff on any sound to make it darker.","Slow down the attack so notes fade in instead of starting hard.","Lower the velocities. Quiet playing is darker.","Write down which settings made each sound feel calm."],
+  v:["env"] },
+"5-5":{ why:"A template saves you from rebuilding your sounds every time.",
+  s:["Make tracks for Keys, Bass, Drums and Texture, with a good instrument on each.","Add **Return A** with a **Reverb** and **Return B** with a **Delay**: press `Ctrl+Alt+T` for a new return.","Use the effects chain on the Lofi lab tab for each track.","Go to **File > Save Live Set as Template** and name it.","Next time, open the template and start writing music."],
+  v:["chain:keys","chain:returns"] },
+"5-6":CHK("your template"),
+
+"6-0":{ why:"EQ lets you cut frequencies that muddy the mix. It's what makes lofi sound old.",
+  s:["Add **EQ Eight** to your keys track. (If your edition has EQ Three or just Auto Filter, those also work.)","Raise the low cut: drag the leftmost point up so everything under about 100 Hz disappears.","Drag the top-right point down to roll off everything above about 8 to 10 kHz.","Listen with and without the effect by turning the device on and off.","Do the same to pads and chords, but leave the bass alone."],
+  ex:"Keys: cut below 100 Hz, cut above 9 kHz. It will sound distant and warm." },
+"6-1":{ s:["Add **Auto Filter** to the keys track and choose the low-pass filter. Move **Frequency** down to about 3 kHz.","Add **Saturator** after it and set **Drive** to a few dB.","Do the same on drums, but with a gentler cutoff (about 6 kHz).","A/B it: click the power button on each device to hear what it does."],
+  v:["chain:keys","chain:drums"] },
+"6-2":{ why:"Send effects let many tracks share one reverb, which makes your mix sound like one room.",
+  s:["Press `Ctrl+Alt+T` to create a **Return** track. Load **Reverb** onto it.","In the Reverb, set **Dry/Wet** to 100%, **Decay** to 3 or 4 seconds, and roll off low and high frequencies.","In Session view, find the **Sends** section. Turn the **A** knob up on a track to send some sound to the reverb.","Add a second return with **Delay** (1/8 dotted, 35% feedback).","Send more to the reverb for keys and pads, and almost none for drums."],
+  v:["chain:returns"] },
+"6-3":{ s:["Search the web for **iZotope Vinyl** and **Chow Tape Model**. Both are free. Download them.","Install them and rescan plug-ins in Live (see Week 5).","Make a new audio or MIDI track. Add Vinyl as an effect to your master or to a texture track.","Set the crackle low so it sits under the music.","Add Chow Tape Model to the master for gentle wobble and warmth."],
+  v:["chain:vinyl"], tip:"If you'd rather not install anything, use Chorus-Ensemble in Vibrato mode with a slow rate for a wobble." },
+"6-4":{ s:["Decide what is in the front (drums, keys) and what is in the back (pad, texture).","Make the back things quieter, darker, and wetter with reverb.","Keep the front things drier and slightly brighter.","Listen: you should be able to point to near and far."],
+  v:["mixer"] },
+"6-5":ASG(["Export your week 4 loop as **Before**.","Add only effects (no new notes), then export again as **After**.","Upload both so you can listen to them side by side."]),
+"6-6":CHK("your device chains before and after"),
+
+"7-0":{ why:"The 9th adds a soft, open shimmer. It's what makes lofi chords feel dreamy.",
+  s:["Start from a 7th chord, for example D F A C (Dm7).","Add the note two scale steps above the root, but up an octave: **E**.","The chord is now D F A C E, which is **Dm9**.","For a major 9th, start with Cmaj7 (C E G B) and add **D**.","Draw these in a clip, or press the buttons to hear them."],
+  v:["keys:cmaj7"], hear:["chord:2:m9","chord:0:maj9"] },
+"7-1":{ why:"Smooth voice leading means the notes move as little as possible from one chord to the next.",
+  s:["Play your first chord and look at each note.","For the next chord, keep any notes that are shared.","Move the other notes the shortest distance to a note in the new chord.","Play both chords in the same range, so the whole chord doesn't jump around.","If the top note leaps, try flipping the chord (inversion) so it moves a step instead."],
+  ex:"In the picture, the top note stays the same across the first two chords, and the others move by a step.", v:["roll:voice"], hear:["roll:voice"] },
+"7-2":{ s:["Play the white keys from **D to D**. That's D Dorian.","Compare it with D minor (the natural minor scale). Dorian has a B natural instead of B flat.","That one note makes it sound brighter and more hopeful.","Play a **Dm9** chord and improvise over it using only the white keys."],
+  v:["keys:dorian"], hear:["scale:2:dorian"] },
+"7-3":{ why:"Borrowing a chord from the parallel minor key adds a bittersweet turn.",
+  s:["In C major the IV chord is F major (Fmaj7).","Swap it for F minor (Fm7), which belongs to C minor.","Play Cmaj7, then Fmaj7, then Fm7, then Cmaj7.","Listen for the feeling when the F chord turns minor."],
+  hear:["chord:5:maj7","chord:5:min"] },
+"7-4":{ why:"Drawing chords can sound stiff. A little looseness makes them sound played.",
+  s:["Draw your chord progression in a clip.","Select all the notes. Open **Quantize Settings** with `Ctrl+Shift+U` and set **Amount** to about 50%.","Click a few chord notes and move them just a hair off the grid.","Open the velocity lane and make the top notes slightly louder than the others.","Vary which notes are loudest from chord to chord."],
+  ex:"In a four-note chord, try velocities like 80, 70, 65 and 90 instead of all 100." },
+"7-5":ASG(["Write the four chord names in the text box.","Use 9th chords and keep the voice leading smooth."]),
+"7-6":CHK("your chord clip"),
+
+"8-0":{ why:"A plan stops your track from feeling like an endless loop.",
+  s:["Decide the sections: intro, A, B, A again, outro.","Give each section a length in bars (4, 8, 8, 8, 4 works well).","Decide which instruments play in each one. The Lofi lab tab has a chart.","Write it on paper or in your notes tab."],
+  v:["song"] },
+"8-1":{ s:["Press `Tab` to see Arrangement view. Make sure your Session clips are ready.","Click the Arrangement Record button (the circle at the top) and press Play.","Launch your Session clips in the order of your song plan.","Stop recording when you reach the end. Your performance now sits on the timeline.","Drag clip edges to tidy the sections."],
+  tip:"Launch scenes with the triangles to the right of each row." },
+"8-2":{ s:["Press `A` to show automation in Arrangement view.","Choose the track and a device control from the two menus under the track name, for example Auto Filter Frequency.","Click on the line to add a point, then drag it up or down.","Make the filter open at the start of section B and close in the outro.","Draw a short fade on the master volume at the end."],
+  ex:"Intro: filter at 800 Hz. B section: 3 kHz. Outro: back to 800 Hz." },
+"8-3":{ s:["Play the loudest part and watch the master meter.","Keep peaks around -6 dB, so you have room before the limiter.","If it's too loud, lower every track by the same amount. Don't just lower the master.","Reduce anything that stands out as too loud."],
+  v:["mixer"] },
+"8-4":{ s:["Add **Saturator** with a light touch on the master.","Add **Compressor** at 2:1 with a slow attack so it glues but doesn't squash.","Add **Limiter** (if your edition has it) at the end, ceiling -1 dB.","Compare with the master chain turned on and off. Aim for a subtle difference."],
+  v:["chain:master"] },
+"8-5":{ s:["Select your whole song in Arrangement and press `Ctrl+L`.","Choose **File > Export Audio/Video** (`Ctrl+Shift+R`).","Set **Rendered Track** to Master, sample rate 44100, bit depth 16, **Normalize** off.","Choose WAV, then click Export and pick a folder.","Listen to the file in another player."],
+  v:["braces"] },
+"8-6":CHK("your arrangement"),
+"9-0":{ s:["Think of a game you know. Does the music play in a loop while you explore? That's a **loop**.","Now think of a cutscene or boss intro. Music that plays once, has a start and a finish, and doesn't repeat, is **linear**.","Listen to two pieces and write down which is which.","Loops need to repeat without being annoying. Linear pieces can tell a story."] },
+"9-1":{ s:["A motif is a short musical idea, like three notes.","Pick a motif for a place or character. Keep it 3 to 5 notes.","Play it slowly in different keys: major for happy, minor for sad.","Reuse it in the music for that place: change the chords but keep the motif."],
+  ex:"A three-note rising motif C E G sounds bright. C Eb G sounds mysterious.", v:["roll:callresp"] },
+"9-2":{ s:["Rhythm games need a clear pulse so the player can follow the beat.","Use a steady tempo with no tempo changes.","Make the kick and snare very clear.","Avoid heavy swing and vague rhythms, which make it hard to tap along."],
+  v:["drums:backbeat"], hear:["beat:backbeat"] },
+"9-3":{ why:"Taking music apart is the fastest way to learn how it's made.",
+  s:["Drag a track you own into Live's Arrangement view.","Click the **Warp** button on the clip so Live can read its tempo.","Press the **Tap** button next to the tempo field in time with the beat to confirm the tempo.","Play along on the keyboard to find the key: find the note that feels like home.","Count how many bars before the music repeats."],
+  tip:"Only analyze music you own or can legally use." },
+"9-4":ASG(["For each track, write the game, track name, BPM, key, instruments, and loop length."]),
+"9-5":CHK("your breakdowns"),
+
+"10-0":{ s:["In Arrangement view, drag across the ruler from bar 1 to bar 17 to select 16 bars.","Press `Ctrl+L` to set the loop brace around the selection.","Check the numbers in the transport: loop start should read 1.1.1 and length 16.0.0.","Drag any clip that sticks out so everything ends on bar 17."],
+  v:["braces"] },
+"10-1":{ why:"If a reverb tail is cut off, you hear a hole when the loop restarts.",
+  s:["Turn on **Render as Loop** in the export window. Live wraps the tail around to the beginning.","Or: export 17 bars, import the audio, copy the last bar's tail, and paste it onto bar 1 with a short fade.","Listen to the loop end into the start. There shouldn't be a click or a gap."],
+  v:["seam"] },
+"10-2":{ s:["With your loop brace set, choose **File > Export Audio/Video**.","Rendered Track: Master. Sample rate: 44100. Bit depth: 16. Normalize: off. Render as Loop: on.","Choose WAV. Export. Keep the WAV; Unity will compress it itself.","Use the calculator on the Game audio tab to check the length."],
+  ex:"At 80 BPM, 16 bars should be exactly 48 seconds." },
+"10-3":{ s:["Repeating loops can wear thin. Add small changes: swap a chord, change a drum fill, move the melody.","Use phrases of 4 and 8 bars so repeats feel natural.","Keep the loop at least 30 seconds if the player will hear it for minutes.","Test by listening to 5 minutes of it."] },
+"10-4":{ s:["Drag your WAV into Unity's Assets folder.","Select it. In the Inspector, set **Load Type** to Streaming and **Compression Format** to Vorbis.","Click **Apply**.","Right-click in the Hierarchy and choose **Audio > Audio Source**. Drag the file into the **AudioClip** slot.","Tick **Loop** and **Play On Awake**. Press Play."],
+  tip:"The Game audio tab has all the import settings in one list." },
+"10-5":ASG(["Play it back in the Loop test and listen for clicks or gaps."]),
+"10-6":CHK("the seam or notes on where you hear a click"),
+
+"11-0":{ s:["**Vertical layering**: all layers are the same length, and the game fades them in and out. Example: add drums when the enemy arrives.","**Horizontal re-sequencing**: the game switches between sections, such as calm to battle.","**Stingers**: short sounds on top, such as a victory fanfare.","Pick the technique that fits your game. This course uses layering."],
+  v:["stems"] },
+"11-1":{ s:["List every part of your song.","Sort them into **Calm**, **Active** and **Intense** layers.","Select each layer's tracks and press `Ctrl+G` to group them.","Keep the total number of tracks within what your edition allows."],
+  v:["stems"] },
+"11-2":{ s:["Solo the Calm group and export it from **File > Export Audio/Video** with Rendered Track set to Master.","Repeat for Active and Intense, soloing the group each time.","Use the same start and length for all three.","Name them clearly, such as forest_calm.wav.","Check the three files are the same length."],
+  tip:"Turn Normalize off." },
+"11-3":{ s:["Create three AudioSources, one for each stem. Turn **Play On Awake** off and **Loop** on.","Create an empty GameObject and attach the AdaptiveMusic script from the Game audio tab.","Drag the three AudioSources into the script's fields.","Press Play and drag the **Intensity** slider while the game runs.","Listen as the layers fade in."] },
+"11-4":ASG(["Play your stems together with the intensity slider to check they stay in sync."]),
+"11-5":CHK("your script and describe how the transitions sound"),
+
+"12-0":{ s:["Choose a short melodic idea of 3 to 5 notes.","Make sure it works in major and minor.","Write it down as note names.","Plan to use it in all three layers."],
+  v:["roll:callresp"] },
+"12-1":{ s:["Draw three boxes on paper: Calm, Active, Intense.","Write what plays in each.","Draw arrows for what makes the game switch between them.","Decide the game variable, such as health or enemy distance."],
+  v:["stems"] },
+"12-2":{ s:["Build the Calm layer first with your template.","Duplicate the set and add drums and melody for Active.","Add extra percussion and a brighter filter for Intense.","Check that all layers are in the same key and tempo."],
+  v:["stems"] },
+"12-3":{ s:["Set up the AdaptiveMusic script from Week 11.","In your game code, set the intensity from a variable, for example `music.intensity = 1f - health / maxHealth;`.","Test it: reduce health and listen to the music change.","Smooth any abrupt changes by lowering fadeSpeed."] },
+"12-4":{ s:["Save your Live set as a template (**File > Save Live Set as Template**).","Write down your export settings and Unity settings.","Keep the C# script in a folder you can reuse."] },
+"12-5":{ s:["Play the scene from start to finish.","Make sure each transition sounds smooth.","Record a short video so you can share it."] },
+"12-6":CHK("your scene or describe it and what you want to learn next")
+};
+const HOWTO_KB = {
+"1-0":{ why:"Do this once so Live hears your Launchkey.",
+  s:["Plug the Launchkey into a USB port and open Ableton Live.","Go to **Options > Preferences > Link, Tempo & MIDI**.","In the **Control Surface** list, pick **Launchkey MK4** (or the Launchkey model you have). Set **Input** and **Output** to the Launchkey's **DAW** ports.","In the MIDI Ports list, find the Launchkey's main (non-DAW) input and switch **Track** to **On**.","Open the **Audio** tab, set **Driver Type** to **ASIO**, pick your headphones as the output, and click **Test**.","Add a piano to a MIDI track and press a key on the Launchkey. You should hear it."],
+  tip:"No sound? Check the track is armed, its input is **All Ins**, and the Launchkey is switched on." },
+"1-2":{ why:"Everything in this course is built from scales.",
+  s:["Find **C** on the Launchkey. It's the white key just left of a pair of black keys.","Play the white keys from C up to the next C. That's the C major scale.","The pattern is whole, whole, half, whole, whole, whole, half.","The **Octave** buttons on the Launchkey move the keys up and down. Try them.","Say the note names as you play: C D E F G A B C."],
+  v:["keys:cscale","intervals"], hear:["scale:0:major"] },
+"1-3":{ s:["Press `Ctrl+Shift+T` to add a MIDI track and double-click a piano in **Sounds > Piano & Keys**.","Set the tempo to 85 and turn on the metronome with a 1-bar count-in.","Click the track's arm button, then click the round button on an empty clip slot.","After the count-in, play the C major scale up and back down on the Launchkey.","Press the stop square. The clip loops."],
+  v:["roll:cscale"], hear:["roll:cscale"] },
+"1-5":{ s:["Press Start on the Practice tab.","Play the scale slowly on the Launchkey, one note at a time, both hands if you can.","Do it again at medium speed, then an octave apart with both hands.","Record the scale three times in Live: slow, medium, and both hands.","Do this 4 or 5 days."] },
+"1-6":{ s:["Record a 4-bar melody at 85 BPM on the Launchkey, using only white keys, or in the in-browser recorder.","End on C.","Record a second version where you change the rhythm or the last few notes.","Launch both clips with the Launchkey's pads once they're in Live.","Optionally upload a screenshot."],
+  v:["roll:melody","roll:variation"], hear:["roll:melody","roll:variation"] },
+"2-0":{ s:["Add a MIDI track and load a drum kit from **Drums**, such as Boom Bap Kit or one from the Chop and Swing pack.","On the Launchkey, press the **Drum** button (or hold Shift and tap Pad Mode) so the pads play your Drum Rack.","Tap each pad to hear the sounds. Find the kick, snare and hat."] },
+"2-2":{ s:["Turn on the metronome at 85 BPM with a 1-bar count-in.","Arm the drum track and start recording.","Play kick on beats 1 and 3, snare on beats 2 and 4, and hats on every eighth note, using the Launchkey pads.","Record 4 bars.","If it feels loose, `Ctrl+U` will snap it to the grid next."],
+  v:["drums:backbeat"], hear:["beat:backbeat"] },
+"3-3":{ s:["On the Launchkey, press **Shift + Scale** to turn on Scale mode and choose C major. Now the pads and keys only give you notes in the scale.","Press **Chord** mode to play full chords from single keys.","Play a ii-V-I with one finger.","Then play the same chords by hand, building each triad yourself."],
+  tip:"If your Launchkey model uses different buttons, check its quick-start guide." },
+"3-4":{ s:["Press Start on the Practice tab.","Play Dm7, G7 and Cmaj7 in C, then F, then G.","Record each progression once in Live to hear it back."] },
+"4-4":{ s:["Put each part into its own clip.","Press the Launchkey's **Session** button and use its pads to launch clips.","Try combinations: drums alone, drums with bass, then everything.","Record a performance with the Arrangement Record button."] },
+"5-3":{ s:["Load a synth such as Drift.","Press the Launchkey's **Device** button so its knobs control the device.","Turn the knobs while the loop plays to hear what each does.","Save the sound you like."] },
+"7-4":{ s:["Arm the track and turn the metronome on.","Play the chords yourself with both hands, a little behind or ahead of the beat on purpose.","Vary how hard you press each note.","Don't quantize it. A bit of mess is the point."] }
+};
 
 load();
 applyKbMode();
