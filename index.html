@@ -145,6 +145,7 @@ textarea{width:100%;min-height:130px;background:var(--surface);border:1px solid 
 .key.pressed{background:var(--sage)!important}
 .key.outside{background:var(--rose)!important}
 .midi-box{margin-top:22px}
+.kbtoggle{display:flex;gap:8px;align-items:center;margin:10px 0 4px;color:var(--muted)}
 .midi-status{color:var(--muted);margin:10px 0 0}
 .feedback{min-height:1.6em;font-weight:700;margin-top:10px}
 .feedback.good{color:var(--sage)}
@@ -194,7 +195,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
 <body>
 <header class="wrap">
   <h1>Lofi Practice Room</h1>
-  <p class="sub">Twelve weeks of Ableton Live 12, the Launchkey 37, and game music theory. Tick off lessons, log your practice, and play scales on the keyboard.</p>
+  <p class="sub">Twelve weeks of Ableton Live 12, game music theory, and (once you have it) the Launchkey 37. Tick off lessons, log your practice, and play scales on the keyboard.</p>
+  <label class="check kbtoggle"><input type="checkbox" id="hasKb"> I have my Launchkey (turn on to use the keyboard lessons)</label>
   <div class="stats" aria-live="polite">
     <div class="stat"><b id="statProgress">0%</b><span>of the course done</span></div>
     <div class="stat"><b id="statStreak">0</b><span>day practice streak</span></div>
@@ -768,7 +770,7 @@ $("removeToday").addEventListener("click", () => {
 $("goalSel").addEventListener("change", e => { S.goal = Number(e.target.value); save(); renderPractice(); renderHeader(); });
 
 function renderPractice(){
-  $("warmScale").textContent = "15 minutes on the Launchkey. This week: " + WEEKS[currentWeek()-1].warm + ".";
+  $("warmScale").textContent = (S.kb === true ? "15 minutes on the Launchkey." : "15 minutes on the on-screen keyboard.") + " This week: " + WEEKS[currentWeek()-1].warm + ".";
   $("todayMin").textContent = S.log[todayKey()] || 0;
   $("goalSel").value = String(S.goal);
   const wm = weekMinutes(), goalMin = S.goal * 60;
@@ -1746,7 +1748,47 @@ function renderAll(){
   renderPractice();
   renderKeys();
 }
+
+/* ---------- No-keyboard mode ---------- */
+const NOKB = {
+  1: { goal:"Learn Live's layout and write a melody with your computer keys and the mouse.", warm:"C major scale on the on-screen keyboard",
+    tasks:{
+      0:["Set up Live","Update to the latest Live 12. In Preferences > Audio, pick an ASIO driver. Turn on the Computer MIDI Keyboard (the small keyboard icon at the top right, or press M) so your typing keys play notes."],
+      2:["Theory: notes and the C major scale","C sits left of each pair of black keys. The major scale steps are whole, whole, half, whole, whole, whole, half. In Live's Computer MIDI Keyboard, Z and X shift the octave."],
+      3:["Record your first clip","Drag a piano from Sounds > Piano & Keys onto a MIDI track. Set 85 BPM, turn on the metronome with a 1-bar count-in, arm the track, and record the scale with the home row (A S D F G H J K) and W E T Y U for black keys. Or double-click an empty clip and click the notes in."],
+      5:["Drills","Do the warm-up 4-5 days this week on the Keyboard tab. Click the scale into a clip three times: slow, medium, and an octave higher."],
+      6:["Assignment: a 4-bar melody","Write a 4-bar melody using only C major notes and loop it. Make a variation in a second clip and launch both with their clip buttons."]
+    } },
+  2: { goal:"Build swung lofi drum patterns by drawing them in the piano roll.", warm:"C major scale on the on-screen keyboard",
+    tasks:{
+      0:["Load a drum kit","Drag a kit from the Chop and Swing pack into a Drum Rack. Click each pad in the Drum Rack to hear the kick, snare and hats."],
+      2:["Draw a beat","At 85 BPM with the metronome, make a 4-bar clip on the drum track. Press B for the pencil and set the grid to 1/16. Draw the kick on 1 and 3, the snare on 2 and 4, and the hats on eighth notes."]
+    } },
+  3: { goal:"Hear and draw a chord progression in three keys.", warm:"C, F and G major triads on the on-screen keyboard",
+    tasks:{
+      3:["Try Scale and Chord MIDI effects","Add Live's Scale device (set it to C major) and Chord device to a MIDI track to stay in key and turn single notes into chords. Then draw the same chords by hand."],
+      4:["Drills","Find the ii-V-I in C, F and G on the on-screen keyboard every warm-up, then draw it into a clip."]
+    } },
+  4: { tasks:{ 4:["Jam with clip launching","Launch your Session clips with the clip buttons in different combinations and notice what works together."] } },
+  5: { tasks:{ 3:["Use macros","Load a Drift preset with macro knobs, drag them with the mouse while your loop plays, and save a preset you like."] } },
+  7: { tasks:{ 4:["Humanize your chords","Draw the chords, then nudge a few note starts off the grid and vary their velocities in the velocity lane so they feel played."] } }
+};
+const NOKB_PHASE1 = "Navigate Live, write melodies and beats with the mouse and computer keys, and build an 8-bar loop with drums, chords, bass and melody.";
+function applyKbMode(){
+  if (S.kb === true) return;
+  PHASES[0].outcome = NOKB_PHASE1;
+  Object.keys(NOKB).forEach(n => {
+    const w = WEEKS[n-1], o = NOKB[n];
+    if (o.goal) w.goal = o.goal;
+    if (o.warm) w.warm = o.warm;
+    Object.keys(o.tasks || {}).forEach(i => { w.tasks[i] = o.tasks[i]; });
+  });
+}
+
 load();
+applyKbMode();
+$("hasKb").checked = S.kb === true;
+$("hasKb").addEventListener("change", e => { S.kb = e.target.checked; save(); location.reload(); });
 fillSelects();
 buildKeyboard();
 const firstExplore = WEEKS[currentWeek()-1].explore[0];

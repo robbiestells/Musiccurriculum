@@ -7,6 +7,10 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 - **Practice**: 15-minute warm-up timer, practice log, weekly goal, 12-week heat map, backup and restore
 - **Keyboard**: on-screen 37-key keyboard that shows scales and chords, plus live Launchkey input over Web MIDI (Chrome or Edge)
 
+## No keyboard yet?
+
+The course starts in no-keyboard mode. Week 1-7 lessons that need a MIDI keyboard use Live's Computer MIDI Keyboard (press M), the piano roll, Live's Scale and Chord devices and the on-screen keyboard here instead. Theory, drums, mixing, effects and Unity weeks are unchanged. Tick **I have my Launchkey** at the top when it arrives to switch to the original lessons. Your progress is kept either way.
+
 ## Assignments
 
 Every week ends with an assignment you can submit and play back in the browser:
