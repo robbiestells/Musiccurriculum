@@ -12,6 +12,8 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 
 - **Step-by-step lessons**: every task in the 12 weeks has a collapsible how-to with numbered steps, an example, and diagrams, animated piano rolls and Hear it buttons where they help
 
+- **Bonus**: a Standard-edition test drive. Nine devices to try on your own loop, a rating for each, and a verdict on whether upgrading is worth it
+
 ## No keyboard yet?
 
 The course starts in no-keyboard mode. Week 1-7 lessons that need a MIDI keyboard use Live's Computer MIDI Keyboard (press M), the piano roll, Live's Scale and Chord devices and the on-screen keyboard here instead. Theory, drums, mixing, effects and Unity weeks are unchanged. Tick **I have my Launchkey** at the top when it arrives to switch to the original lessons. Your progress is kept either way.

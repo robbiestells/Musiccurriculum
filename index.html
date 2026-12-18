@@ -139,6 +139,14 @@ kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;bo
 .n-on{fill:var(--lamp)}.n-off{fill:var(--surface-2)}
 .l-clip + text.c-t,.l-clip2 + text.c-t{fill:var(--bg)}
 
+.bonus h2{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.bonus-ck{display:flex;gap:10px;align-items:center;cursor:pointer}
+.bonus-ck input{accent-color:var(--sage);width:20px;height:20px}
+.bonus .why{color:var(--sage)}
+.rate{margin:12px 0 10px}
+.bonus-note{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text)}
+.card a{color:var(--lamp)}
+
 /* Lofi lab */
 .lab-h{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em}
 .lab-sub{font-size:1.5rem;font-weight:800;margin:30px 0 6px}
@@ -292,6 +300,7 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="practice" aria-selected="false">Practice</button>
     <button role="tab" data-view="lofi" aria-selected="false">Lofi lab</button>
     <button role="tab" data-view="game" aria-selected="false">Game audio</button>
+    <button role="tab" data-view="bonus" aria-selected="false">Bonus</button>
     <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
   </div>
 </nav>
@@ -365,6 +374,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
   <section class="view" id="view-lofi" aria-label="Lofi lab" hidden></section>
 
   <section class="view" id="view-game" aria-label="Game audio" hidden></section>
+
+  <section class="view" id="view-bonus" aria-label="Bonus lesson" hidden></section>
 
   <section class="view" id="view-keys" aria-label="Keyboard" hidden>
     <div class="kb-controls">
@@ -661,6 +672,7 @@ function showView(name){
   if (name !== "lofi") labStop();
   if (name === "lofi") renderLab();
   if (name === "game") renderGame();
+  if (name === "bonus") renderBonus();
   window.scrollTo({ top: 0 });
 }
 
@@ -1839,6 +1851,7 @@ function renderAll(){
   renderKeys();
   renderLab();
   renderGame();
+  renderBonus();
 }
 
 /* ---------- No-keyboard mode ---------- */
@@ -2645,6 +2658,78 @@ const HOWTO_KB = {
 "5-3":{ s:["Load a synth such as Drift.","Press the Launchkey's **Device** button so its knobs control the device.","Turn the knobs while the loop plays to hear what each does.","Save the sound you like."] },
 "7-4":{ s:["Arm the track and turn the metronome on.","Play the chords yourself with both hands, a little behind or ahead of the beat on purpose.","Vary how hard you press each note.","Don't quantize it. A bit of mess is the point."] }
 };
+
+/* ---------- Bonus: Standard test drive ---------- */
+const BONUS_RULES = [
+  "Save a copy first: **File > Save Live Set As**, name it test-drive. Test on the copy, so your real loop stays safe.",
+  "Use your week 4 loop, or any loop with keys, bass and drums.",
+  "Change one thing at a time. Toggle the device's power button to compare before and after.",
+  "Match the volume. A louder version always sounds better, so turn the new one down if it's louder.",
+  "Spend no more than 15 to 30 minutes on each. Then rate it honestly.",
+  "Check each device against [Ableton's compare-editions page](https://www.ableton.com/en/live/compare-editions/), because the trial unlocks everything."
+];
+const BONUS = [
+  { id:"eq", name:"EQ Eight", min:15, goal:"Do you need it, or does Auto Filter already give you the same warmth?",
+    s:["Add **EQ Eight** to your keys track.","Click band 1 and set its shape to a **high-pass** (it looks like a ramp). Move it to about 100 Hz.","Click band 8 and set it to a **low-pass**. Move it to about 9 kHz.","Click the power button on and off while the loop plays.","Now remove it and recreate the sound with only **Auto Filter** (low-pass at 3 kHz)."],
+    listen:"Which one sounds warmer and cleaner? Is there anything EQ Eight did that Auto Filter couldn't?" },
+  { id:"echo", name:"Echo", min:15, goal:"Is it better than the basic Delay for dusty, wobbly repeats?",
+    s:["Put **Echo** on Return B.","Set both times to **1/8 dotted** (use the sync option). Feedback about 35%.","Turn on the filter: cut lows around 200 Hz and highs around 4 kHz so the repeats are dark.","Raise **Noise** and **Wobble** a little for tape character.","Send a bit of your keys to Return B and compare with the basic Delay with the same settings."],
+    listen:"Do the repeats sound more like tape? Would you reach for it on every track?" },
+  { id:"sampler", name:"Sampler", min:25, goal:"Can it make a convincing piano or vibes sound?",
+    s:["Load **Sampler** onto a MIDI track. Try a piano or keys preset from the Browser.","Draw a chord like Dm9 and listen.","Open the Filter tab and lower the cutoff to darken the sound.","Compare it with **Drift's Analog Piano** playing the same chord.","If you have a favourite sample, drag it into Sampler and spread it across the keys."],
+    listen:"Does it sound more like a real instrument than Drift? Does the extra control matter to you?" },
+  { id:"electric", name:"Electric", min:15, goal:"Is it the lofi keys sound you've been hearing in your head?",
+    s:["Load **Electric** onto a MIDI track.","Play your chord progression with low velocities.","Move the **Tone** and **Damper** controls and listen to the change.","Add **Chorus-Ensemble** (vibrato mode) and a low-pass filter after it.","Compare with Drift's Analog Piano through the same effects."],
+    listen:"Which one would you pick for the main chords?" },
+  { id:"synths", name:"Wavetable and Operator", min:30, goal:"Do they give you pads that Drift can't?",
+    s:["Load a pad preset from **Wavetable**, then one from **Operator**.","Lower the filter cutoff on each and give the amp a slow attack (about 200 ms).","Play a long chord and listen to how the sound evolves.","Compare with Drift's **Awakening Pad** playing the same chord.","Save your favourite and note how long it took to get a good sound."],
+    listen:"Did they sound clearly better, or just different? Was it easy to get a good sound?" },
+  { id:"glue", name:"Glue Compressor", min:15, goal:"Does it glue the drums better than the basic Compressor?",
+    s:["Group your drum tracks (`Ctrl+G`) or use your drum track.","Put **Glue Compressor** on it. Set the ratio to 2:1 and the attack to about 30 ms.","Lower the threshold until the meter moves 1 to 3 dB on the loudest hits.","Compare with the basic **Compressor** at the same settings.","Turn the device on and off and listen to the drums."],
+    listen:"Do the drums sound tighter and more together? Or is the change too small to hear?" },
+  { id:"tools", name:"MIDI tools", min:25, goal:"Can they help you write chords and rhythms faster?",
+    s:["Open a MIDI clip and look at the **tool panel** on the left of the piano roll.","Try **Generate** tools such as **Stacks** to build chords on top of single notes.","Try **Transform** tools such as **Strum** to spread a chord over time.","Draw a single bassline note and see what each tool does to it.","Write one new 4-bar idea using only these tools."],
+    listen:"Did they speed you up or give you ideas you wouldn't have had? Or did you prefer drawing by hand?" },
+  { id:"slice", name:"Audio slicing", min:20, goal:"Is chopping loops to a Drum Rack useful for you?",
+    s:["Drag a short drum or melody loop into an audio track.","Right-click the clip and choose **Slice to New MIDI Track**.","Pick a Drum Rack and 1/16 slices, then click OK.","Open the new MIDI clip and rearrange the notes to make a new pattern.","Play it and listen to how the chopped sound feels."],
+    listen:"Was it easy to get a new beat out of an old loop? Would you use this for your own tracks?" },
+  { id:"tracks", name:"Unlimited tracks", min:20, goal:"Would the 16-track limit actually block you?",
+    s:["Open your lofi template or a new set.","Add tracks until you have 20: keys, bass, drums, pad, texture and extras.","Group them into **Calm**, **Active** and **Intense** (select the tracks, press `Ctrl+G`).","Count how many tracks you really needed for the capstone from week 12.","Decide whether you could have done it within 16."],
+    listen:"Count your tracks. If your capstone fits in 16, this one doesn't matter." }
+];
+const bonusRate = (n) => { const v = (S.bonus || {})[n]; return v && v.v; };
+function renderBonus(){
+  S.bonus = S.bonus || {};
+  let h = '<div class="lab"><h2 class="lab-h">Bonus: Standard test drive</h2><p class="goal">Your trial unlocks devices that Live Intro doesn\'t have. Test them one at a time on your own music, then decide if Standard is worth paying for.</p>';
+  h += '<div class="card"><h2>Before you start</h2><ul class="g-list">' + BONUS_RULES.map(r => '<li>' + fmtH(r).replace(/\[(.+?)\]\((.+?)\)/g, (m, t, u) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>') + '</li>').join("") + '</ul></div>';
+  BONUS.forEach(b => {
+    const st = S.bonus[b.id] || {};
+    h += '<div class="card bonus"><h2><label class="bonus-ck"><input type="checkbox" data-bk="' + b.id + '"' + (st.d ? " checked" : "") + '> ' + esc(b.name) + '</label> <span class="meta">about ' + b.min + ' min</span></h2><p class="why">' + esc(b.goal) + '</p>'
+      + '<ol class="hsteps">' + b.s.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol><p class="ear">Listen for: ' + esc(b.listen) + '</p>'
+      + '<div class="row rate">' + [["use","I would use this"],["meh","Nice to have"],["skip","Don\'t need it"]].map(r => '<button class="btn' + (st.v === r[0] ? " primary" : "") + '" data-brate="' + b.id + '" data-v="' + r[0] + '">' + r[1] + '</button>').join("") + '</div>'
+      + '<input class="bonus-note" type="text" data-bnote="' + b.id + '" placeholder="What did you notice?" value="' + esc(st.n || "") + '"></div>';
+  });
+  const rated = BONUS.filter(b => bonusRate(b.id)).length, use = BONUS.filter(b => bonusRate(b.id) === "use").length;
+  let verdict;
+  if (rated < 5) verdict = "Rate at least five devices to get a recommendation. You have rated " + rated + " of " + BONUS.length + ".";
+  else if (use >= 4) verdict = "You would use " + use + " of them. Standard looks worth it for you.";
+  else if (use >= 2) verdict = "You would use " + use + ". Standard is a maybe: wait for a sale, or keep testing the ones you liked.";
+  else verdict = "You would use " + use + ". Intro is probably enough for now. You can upgrade later if you hit a limit.";
+  h += '<div class="card"><h2>Your verdict</h2><p id="bonusVerdict">' + esc(verdict) + '</p><p class="hint">Remember: Suite adds Max for Live and a much larger sound library, and it costs more. Test those only if you have a specific reason.</p></div></div>';
+  $("view-bonus").innerHTML = h;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-brate]"); if (!b) return;
+  S.bonus = S.bonus || {}; const o = S.bonus[b.dataset.brate] || (S.bonus[b.dataset.brate] = {});
+  o.v = o.v === b.dataset.v ? null : b.dataset.v; save(); renderBonus();
+});
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.bk, n = e.target.dataset && e.target.dataset.bnote;
+  if (!k && !n) return;
+  S.bonus = S.bonus || {}; const o = S.bonus[k || n] || (S.bonus[k || n] = {});
+  if (k) o.d = e.target.checked; else o.n = e.target.value;
+  save();
+});
 
 load();
 applyKbMode();
