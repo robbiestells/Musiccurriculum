@@ -300,6 +300,7 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="practice" aria-selected="false">Practice</button>
     <button role="tab" data-view="lofi" aria-selected="false">Lofi lab</button>
     <button role="tab" data-view="game" aria-selected="false">Game audio</button>
+    <button role="tab" data-view="winds" aria-selected="false">Winds</button>
     <button role="tab" data-view="bonus" aria-selected="false">Bonus</button>
     <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
   </div>
@@ -374,6 +375,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
   <section class="view" id="view-lofi" aria-label="Lofi lab" hidden></section>
 
   <section class="view" id="view-game" aria-label="Game audio" hidden></section>
+
+  <section class="view" id="view-winds" aria-label="Winds" hidden></section>
 
   <section class="view" id="view-bonus" aria-label="Bonus lesson" hidden></section>
 
@@ -673,6 +676,7 @@ function showView(name){
   if (name === "lofi") renderLab();
   if (name === "game") renderGame();
   if (name === "bonus") renderBonus();
+  if (name === "winds") renderWinds();
   window.scrollTo({ top: 0 });
 }
 
@@ -2729,6 +2733,193 @@ document.addEventListener("change", e => {
   S.bonus = S.bonus || {}; const o = S.bonus[k || n] || (S.bonus[k || n] = {});
   if (k) o.d = e.target.checked; else o.n = e.target.value;
   save();
+});
+
+/* ---------- Winds: sax, flute and trumpet on a keyboard ---------- */
+const WIND_RULES = [
+  { t:"One note at a time", d:"A sax, flute or trumpet can only play one note. Set the instrument to **mono** (1 voice) and turn on **legato** or **glide** if it has one. Never play chords on a wind patch." },
+  { t:"Stay in the real range", d:"Notes the real instrument can't play give the fake away. Use the range on each instrument card below." },
+  { t:"Breathe", d:"Real players run out of air. Keep phrases to 2 to 4 bars and leave a gap of at least an 8th note between them." },
+  { t:"Shape every long note", d:"A real note swells and fades. Draw **expression** (usually CC11) or the **mod wheel** (CC1) rising into the note and easing off at the end. This one step makes the biggest difference." },
+  { t:"Delay the vibrato", d:"Players start a long note straight, then add vibrato after about a beat. Never put vibrato on short notes." },
+  { t:"Scoop in and fall off", d:"Use **pitch bend**: start the first note of a phrase a little flat and slide up (a scoop). End a sax or trumpet phrase by bending down (a fall)." },
+  { t:"Vary velocity", d:"Velocity is how hard the player tongues the note. Accent the first note and the high point of a phrase. Play passing notes softer." },
+  { t:"Put it in a room", d:"Dry samples sound fake. Add reverb on a return, a little saturation, and for lofi a low-pass around 6 to 8 kHz so it sits behind the chords." }
+];
+const WIND_SETUP = [
+  "Make a new **MIDI track** (`Ctrl+Shift+T`).",
+  "Load a wind sound. Search the Browser for **sax**, **flute** or **trumpet**. Intro's library is small, so you may need a free or paid plug-in (see Sounds below).",
+  "Set the instrument to **1 voice** (mono) and turn on **legato**, **glide** or **portamento** if it has the option.",
+  "Find out which controller the sound uses for loudness. Most use **CC11 (Expression)** or **CC1 (Mod wheel)**. Check the plug-in's manual or move the mod wheel and listen.",
+  "Record or draw your melody in the piano roll.",
+  "Open the clip's **Envelopes** panel (the E button in Clip View). In the first menu choose **MIDI Ctrl**, then pick **Pitch Bend**, **Mod Wheel** or **Expression (11)**.",
+  "Draw the shapes with the pencil (`B`): swells on long notes, scoops and falls with pitch bend. Hold `Alt` and drag a line segment to curve it.",
+  "Add **Reverb** on a return track and send about 20 to 30% of the wind track to it."
+];
+const WIND_KB = "With the Launchkey: ride the **mod wheel** while you play to shape each note, and use the **pitch wheel** for scoops and falls. Record it, then fix anything you don't like in the envelopes.";
+const WIND_NOKB = "No keyboard yet? Draw everything in the envelopes. It is slower, but you get the same result.";
+const WIND_SOUNDS = [
+  { t:"Start with what you have", d:"Look in Live's Browser under Sounds for wind presets. Intro has only a few, and Live's orchestral packs are paid add-ons." },
+  { t:"Free sampled sounds", d:"Spitfire LABS, and Decent Sampler with libraries from Pianobook, include some wind instruments. Check which ones are on offer now, and the licence if you sell your game." },
+  { t:"Modelled plug-ins (paid)", d:"Audio Modeling's SWAM sax, flute and trumpet are built to respond to expression and breath. They sound much more real than samples, and each is sold separately. Check current prices." },
+  { t:"Make a synth version", d:"For a game or lofi feel you don't always need realism. A Drift triangle or saw through a low-pass filter, with slow attack and vibrato, makes a convincing 'synth flute' or 'synth brass'." }
+];
+const WINDS = [
+  { id:"sax", name:"Saxophone", range:"Alto: Db3 to Ab5. Tenor: Ab2 to E5 (sounding pitch). Sweet spot: the middle octave.",
+    role:"The smoky lead. Answers the chords between vocal-style phrases, or plays the hook.",
+    moves:["Scoop into the first note of each phrase","Fall off the last note","Delayed vibrato on long notes","Ghost a few soft notes between louder ones"],
+    fx:"EQ: cut below 150 Hz. Saturator or tape for grit. Reverb send 25%. Low-pass at 7 kHz for lofi.",
+    ex:"Write a 2-bar answer to your SLOOP chords (Abmaj7, Gm7, Ebmaj7, Gm7). Rest for 2 bars, then answer again. Scoop in, fall off at the end.",
+    lo:58, hi:80, wave:"sawtooth", cut:1800, vib:5.2, vd:22, fall:true },
+  { id:"flute", name:"Flute", range:"C4 to C7. Sweet spot for lofi: C5 to C6, airy and soft.",
+    role:"The soft, breathy top line. Great doubling your melody an octave up, or as a short ear-candy fill.",
+    moves:["Breathy attack, soft velocity","Gentle, fast vibrato on long notes","Grace notes: a quick note a step above before the main one","No falls. End notes by fading out"],
+    fx:"High-pass at 300 Hz. Lots of reverb (35 to 45%). A little delay at 1/8 dotted.",
+    ex:"Copy your main melody, move it up an octave and give it to the flute at low volume. Add delayed vibrato to the two longest notes.",
+    lo:72, hi:96, wave:"triangle", cut:3200, vib:5.8, vd:14, fall:false },
+  { id:"tpt", name:"Trumpet", range:"F#3 to C6 (sounding pitch). Comfortable to about G5.",
+    role:"Bright and bold. Short fanfares and stabs for game music, or a muted solo for jazzy lofi.",
+    moves:["Strong accented attacks","Short stabs on off-beats","Falls and doits (bend up) at phrase ends","Little or no vibrato"],
+    fx:"For a muted sound, use EQ to boost around 1.5 kHz and cut below 400 Hz and above 6 kHz. Reverb send 20%.",
+    ex:"Write a 2-bar game 'level complete' fanfare: three short stabs, then one long note with a swell. Then make a muted version of it for a lofi track.",
+    lo:66, hi:84, wave:"sawtooth", cut:2600, vib:5.0, vd:8, fall:true }
+];
+const WIND_STEPS = [
+  "Download the stiff sax phrase and import it. Play it back and notice what sounds fake.",
+  "Set the sax sound to mono with legato.",
+  "Draw expression swells on every note longer than a beat.",
+  "Add delayed vibrato to the two longest notes.",
+  "Add a scoop on the first note and a fall on the last.",
+  "Compare your version with the expressive download.",
+  "Write the sax answer phrase from the sax card over your own chords.",
+  "Double your melody with the flute an octave up.",
+  "Write the trumpet fanfare and export it as a game sound.",
+  "Play your track for someone without telling them. Ask if the winds sound real."
+];
+/* demo phrase in Eb major, beats; base pitch for sax */
+const WIND_PHRASE = [[70,0,1],[72,1,0.5],[75,1.5,0.5],[77,2,2],[75,4.5,0.5],[72,5,0.5],[70,5.5,2.5]];
+function windPhrase(w){
+  const off = w.id === "flute" ? 12 : (w.id === "tpt" ? 2 : 0);
+  return WIND_PHRASE.map(([n,s,d]) => ({ n:n + off, s, d }));
+}
+let windStop = null;
+function windPlay(id, expressive, btn){
+  if (windStop) { const was = windStop.btn; windStop(); if (was === btn) return; }
+  const a = audioCtx(); if (!a) return;
+  const w = WINDS.find(x => x.id === id), bpm = 80, beat = 60 / bpm, t0 = a.currentTime + 0.08;
+  const out = a.createGain(); out.gain.value = 0.5; out.connect(directOut);
+  const nodes = [];
+  const ph = windPhrase(w);
+  ph.forEach((x, i) => {
+    const st = t0 + x.s * beat, len = x.d * beat * (expressive ? 0.97 : 1.0), en = st + len;
+    const f = 440 * Math.pow(2, (x.n - 69) / 12);
+    const o = a.createOscillator(); o.type = w.wave; o.frequency.value = f;
+    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7;
+    const g = a.createGain(); g.gain.value = 0;
+    o.connect(lp); lp.connect(g); g.connect(out);
+    if (expressive) {
+      const peak = (i === 0 || x.n === Math.max(...ph.map(p => p.n))) ? 0.5 : 0.38;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(peak * 0.7, st + 0.04);
+      if (x.d >= 1) { g.gain.linearRampToValueAtTime(peak, st + len * 0.45); g.gain.linearRampToValueAtTime(peak * 0.55, en - 0.03); }
+      else g.gain.linearRampToValueAtTime(peak * 0.8, en - 0.03);
+      g.gain.linearRampToValueAtTime(0.0001, en);
+      lp.frequency.setValueAtTime(w.cut * 0.6, st);
+      lp.frequency.linearRampToValueAtTime(w.cut * (x.d >= 1 ? 1.3 : 1), st + len * 0.45);
+      lp.frequency.linearRampToValueAtTime(w.cut * 0.7, en);
+      if (i === 0) { o.detune.setValueAtTime(-120, st); o.detune.linearRampToValueAtTime(0, st + 0.12); }
+      if (x.d >= 1) {
+        const l = a.createOscillator(); l.frequency.value = w.vib;
+        const ld = a.createGain(); ld.gain.setValueAtTime(0, st); ld.gain.setValueAtTime(0, st + beat * 0.8); ld.gain.linearRampToValueAtTime(w.vd, st + beat * 1.4);
+        l.connect(ld); ld.connect(o.detune); l.start(st); l.stop(en + 0.5); nodes.push(l);
+      }
+      if (i === ph.length - 1 && w.fall) { o.detune.setValueAtTime(0, en - 0.35); o.detune.linearRampToValueAtTime(-500, en); }
+      if (w.id === "flute") {
+        const nb = a.createBuffer(1, Math.floor(a.sampleRate * 0.15), a.sampleRate), d = nb.getChannelData(0);
+        for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / d.length);
+        const ns = a.createBufferSource(); ns.buffer = nb; const nf = a.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 2500;
+        const ng = a.createGain(); ng.gain.value = 0.12; ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(st); nodes.push(ns);
+      }
+    } else {
+      lp.frequency.value = w.cut;
+      g.gain.setValueAtTime(0.42, st); g.gain.setValueAtTime(0.42, en - 0.01); g.gain.linearRampToValueAtTime(0.0001, en);
+    }
+    o.start(st); o.stop(en + 0.6); nodes.push(o);
+  });
+  const total = (8.5 * beat + 0.8) * 1000;
+  const stop = () => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { out.disconnect(); } catch (e) {} clearTimeout(tm); btn.textContent = btn.dataset.lbl; activeStops.delete(stop); windStop = null; };
+  const tm = setTimeout(stop, total);
+  stop.btn = btn; windStop = stop; activeStops.add(stop);
+  btn.dataset.lbl = btn.dataset.lbl || btn.textContent; btn.textContent = "Stop";
+}
+function windMidi(id, expressive){
+  const w = WINDS.find(x => x.id === id), ph = windPhrase(w), TPQ = 480, ev = [];
+  const T = b => Math.round(b * TPQ);
+  ph.forEach((x, i) => {
+    const len = expressive ? x.d * 0.97 : x.d;
+    const vel = expressive ? ((i === 0 || i === 3) ? 100 : (x.d < 1 ? 70 : 85)) : 90;
+    ev.push([T(x.s), 2, 0x90, x.n, vel]); ev.push([T(x.s + len), 0, 0x80, x.n, 0]);
+    if (expressive) {
+      const steps = 8;
+      for (let k = 0; k <= steps; k++) {
+        const p = k / steps, s = x.s + len * p;
+        let v = x.d >= 1 ? (p < 0.45 ? 70 + 50 * (p / 0.45) : 120 - 50 * ((p - 0.45) / 0.55)) : 85 + 10 * Math.sin(Math.PI * p);
+        ev.push([T(s), 1, 0xB0, 11, Math.round(v)]);
+        let m = 0; if (x.d >= 1) { const b = x.s + 0.8, e = x.s + 1.4; m = s < b ? 0 : Math.min(1, (s - b) / (e - b)) * 64; }
+        ev.push([T(s), 1, 0xB0, 1, Math.round(m)]);
+      }
+    }
+  });
+  if (expressive) {
+    const first = ph[0], last = ph[ph.length - 1];
+    for (let k = 0; k <= 4; k++) ev.push([T(first.s + 0.15 * k / 4), 1, 0xE0, 4096 + 4096 * k / 4]);
+    if (w.fall) { const e = last.s + last.d * 0.97; for (let k = 0; k <= 6; k++) ev.push([T(e - 0.5 + 0.5 * k / 6), 1, 0xE0, 8192 - 8191 * k / 6]); ev.push([T(e + 0.05), 1, 0xE0, 8192]); }
+  } else ev.push([0, 1, 0xB0, 11, 110]);
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7) > 0) b.unshift((n & 0x7f) | 0x80); return b; };
+  const mpq = Math.round(60000000 / 80);
+  const tr = [0x00, 0xFF, 0x51, 0x03, (mpq >> 16) & 255, (mpq >> 8) & 255, mpq & 255];
+  let lastT = 0;
+  ev.forEach(e => {
+    tr.push(...vlq(e[0] - lastT)); lastT = e[0];
+    if (e[2] === 0xE0) { const v = Math.max(0, Math.min(16383, Math.round(e[3]))); tr.push(0xE0, v & 127, v >> 7); }
+    else tr.push(e[2], e[3], e[4]);
+  });
+  tr.push(0x00, 0xFF, 0x2F, 0x00);
+  const len = tr.length;
+  const bytes = [0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,TPQ >> 8,TPQ & 255, 0x4d,0x54,0x72,0x6b,(len >> 24) & 255,(len >> 16) & 255,(len >> 8) & 255,len & 255].concat(tr);
+  download(new Blob([new Uint8Array(bytes)], { type: "audio/midi" }), w.name + " phrase " + (expressive ? "expressive" : "stiff") + ".mid");
+}
+function renderWinds(){
+  S.winds = S.winds || {};
+  let h = '<div class="lab"><h2 class="lab-h">Winds: sax, flute and trumpet</h2><p class="goal">Make keyboard or drawn parts sound like real players. A real wind player shapes every note with breath, so the work is in expression, vibrato and pitch bend, not in finding the perfect sample.</p>';
+  h += '<h3 class="lab-sub">Hear the difference</h3><p class="lab-intro">The same phrase twice: first stiff, then with breath, vibrato, a scoop and a fall. These are simple browser synths, so listen to the shape, not the tone.</p><div class="sound-grid">';
+  WINDS.forEach(w => {
+    h += '<div class="card"><h4>' + esc(w.name) + '</h4><div class="row">'
+      + '<button class="btn" data-wplay="' + w.id + '" data-x="0">Hear it stiff</button>'
+      + '<button class="btn primary" data-wplay="' + w.id + '" data-x="1">Hear it expressive</button></div>'
+      + '<div class="row"><button class="btn" data-wmidi="' + w.id + '" data-x="0">Stiff MIDI</button><button class="btn" data-wmidi="' + w.id + '" data-x="1">Expressive MIDI</button></div></div>';
+  });
+  h += '</div><p class="hint">The expressive MIDI files include expression (CC11), mod wheel (CC1) and pitch bend. Open the clip\'s envelopes in Live to see how each one is drawn.</p>';
+  h += '<h3 class="lab-sub">Eight rules for real-sounding winds</h3><div class="card"><dl class="g-dl">' + WIND_RULES.map(r => '<dt>' + esc(r.t) + '</dt><dd>' + fmtH(r.d) + '</dd>').join("") + '</dl></div>';
+  h += '<h3 class="lab-sub">Set it up in Live</h3><div class="card"><ol class="hsteps">' + WIND_SETUP.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol><p class="ear">' + fmtH(S.kb === true ? WIND_KB : WIND_NOKB + " " + WIND_KB.replace("With the Launchkey:", "When the Launchkey arrives:")) + '</p></div>';
+  h += '<h3 class="lab-sub">The instruments</h3><div class="sound-grid">';
+  WINDS.forEach(w => {
+    h += '<div class="card sound"><h4>' + esc(w.name) + '</h4><b>Range</b><p class="meta">' + esc(w.range) + '</p><b>Role</b><p class="meta">' + esc(w.role) + '</p><b>Signature moves</b><ul>' + w.moves.map(m => '<li>' + esc(m) + '</li>').join("") + '</ul><b>Effects</b><p class="meta">' + esc(w.fx) + '</p><b>Exercise</b><p class="meta">' + esc(w.ex) + '</p></div>';
+  });
+  h += '</div><h3 class="lab-sub">Sounds to try</h3><div class="card"><dl class="g-dl">' + WIND_SOUNDS.map(r => '<dt>' + esc(r.t) + '</dt><dd>' + fmtH(r.d) + '</dd>').join("") + '</dl></div>';
+  h += '<h3 class="lab-sub">Practice checklist</h3><div class="card"><ul class="lab-steps">';
+  WIND_STEPS.forEach((t, i) => { h += '<li><label><input type="checkbox" data-wstep="' + i + '"' + (S.winds["s" + i] ? " checked" : "") + '> ' + esc(t) + '</label></li>'; });
+  h += '</ul><p class="hint">Still sounds fake after all this? That part may be worth hiring a real player for. Send them your stem and tempo.</p></div></div>';
+  $("view-winds").innerHTML = h;
+}
+document.addEventListener("click", e => {
+  const p = e.target.closest("[data-wplay]"); if (p) { windPlay(p.dataset.wplay, p.dataset.x === "1", p); return; }
+  const m = e.target.closest("[data-wmidi]"); if (m) windMidi(m.dataset.wmidi, m.dataset.x === "1");
+});
+document.addEventListener("change", e => {
+  const i = e.target.dataset && e.target.dataset.wstep; if (i === undefined) return;
+  S.winds = S.winds || {}; S.winds["s" + i] = e.target.checked; save();
 });
 
 load();
