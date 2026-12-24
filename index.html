@@ -176,6 +176,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;bo
 .lab-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lab-steps label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .lab-steps input{margin-top:5px;accent-color:var(--sage)}
+.lk-t{min-width:0}.lk-t th,.lk-t td{text-align:left;vertical-align:top}.lk-t{table-layout:fixed}.lk-t tbody th{color:var(--lamp);width:38%}.lk-t th,.lk-t td{overflow-wrap:break-word;hyphens:auto}.lk-t thead th:first-child{width:38%}.lk-t3 thead th:first-child{width:24%}.lk-t3 thead th:nth-child(2){width:27%}
 .g-list{margin:0;padding-left:20px;display:grid;gap:8px}
 .g-dl{margin:0;display:grid;gap:4px 16px;grid-template-columns:max-content 1fr}
 .g-dl dt{font-weight:700;color:var(--lamp)}
@@ -302,6 +303,7 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="game" aria-selected="false">Game audio</button>
     <button role="tab" data-view="winds" aria-selected="false">Winds</button>
     <button role="tab" data-view="bonus" aria-selected="false">Bonus</button>
+    <button role="tab" data-view="lk" aria-selected="false">Launchkey</button>
     <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
   </div>
 </nav>
@@ -379,6 +381,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
   <section class="view" id="view-winds" aria-label="Winds" hidden></section>
 
   <section class="view" id="view-bonus" aria-label="Bonus lesson" hidden></section>
+
+  <section class="view" id="view-lk" aria-label="Launchkey basics" hidden></section>
 
   <section class="view" id="view-keys" aria-label="Keyboard" hidden>
     <div class="kb-controls">
@@ -677,6 +681,7 @@ function showView(name){
   if (name === "game") renderGame();
   if (name === "bonus") renderBonus();
   if (name === "winds") renderWinds();
+  if (name === "lk") renderLk();
   window.scrollTo({ top: 0 });
 }
 
@@ -2920,6 +2925,124 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const i = e.target.dataset && e.target.dataset.wstep; if (i === undefined) return;
   S.winds = S.winds || {}; S.winds["s" + i] = e.target.checked; save();
+});
+
+/* ---------- Launchkey 37 MK4 basics ---------- */
+const LK_SETUP = [
+  "Plug the Launchkey into a USB port on the computer with the included USB-C cable. It runs on USB power, so no power supply is needed.",
+  "Update Live to the latest 12.x version. Live has built-in support for the Launchkey MK4, but only in recent versions.",
+  "In Live, open **Preferences > Link, Tempo & MIDI**.",
+  "Under **Control Surface**, pick **Launchkey MK4** in an empty slot. Set its **Input** and **Output** to the Launchkey's **DAW** port. Live often fills this in by itself.",
+  "Under **MIDI Ports**, make sure the Launchkey's main input (the one without DAW in its name) has **Track** turned on. That is the one the keys play through.",
+  "Close Preferences, make a MIDI track with an instrument, and play a key. If you hear it and the pads light up, you're set.",
+  "Turn off Live's computer MIDI keyboard (`M`) now that you have real keys."
+];
+const LK_ZONES = [
+  { t:"Keys", d:"37 full-size keys, C2 to C5 by default (middle C is C3). They're velocity-sensitive: play harder for louder notes." },
+  { t:"Pitch and mod wheels", d:"Pitch bends notes up and down and springs back to the middle. Mod usually adds vibrato or opens a filter, depending on the sound." },
+  { t:"Octave - and Octave +", d:"Shift the keys down or up by an octave, up to 4 each way. Press both together to reset." },
+  { t:"Shift", d:"The key to almost everything. Hold it and press another control for a second function." },
+  { t:"Function", d:"Cycles what the bottom row of pads does in Session mode, and gives other second functions." },
+  { t:"Screen", d:"Shows the name and value of whatever you just touched, the current mode, and chord names." },
+  { t:"8 encoders", d:"Endless knobs. They control the selected device, the mixer, sends or the transport, depending on encoder mode." },
+  { t:"Bank buttons", d:"To the right of the encoders. They move to the next or previous page of controls." },
+  { t:"16 pads (2 rows of 8)", d:"Velocity-sensitive with aftertouch. They launch clips, play drums, play chords or step-sequence, depending on pad mode." },
+  { t:"Pad ˄ and ˅", d:"To the left of the pads. In Session mode they move the box of pads up and down your clips." },
+  { t:"Scene launch >", d:"To the right of the top row of pads. Launches the whole row of clips (a scene)." },
+  { t:"Track < and >", d:"Select the previous or next track in Live." },
+  { t:"Scale, Chord Map, Fixed Chord, Arp", d:"Built-in music helpers. See the section below." },
+  { t:"Transport buttons", d:"Play, Stop, Record, Loop, Capture MIDI, Metronome, Quantise and Undo." }
+];
+const LK_SHIFT = [
+  ["Shift + pad 1 to 8", "Change encoder mode"],
+  ["Shift + pad 9 to 16", "Change pad mode"],
+  ["Shift + Octave - or +", "Transpose the keys by one semitone"],
+  ["Shift + both Octave buttons", "Reset the transpose"],
+  ["Both Octave buttons", "Reset the octave"],
+  ["Shift + Play", "Pause or continue"],
+  ["Stop, twice", "Stop and go back to the start"],
+  ["Shift + Undo", "Redo"],
+  ["Shift + Track < or >", "Jump eight tracks at a time"],
+  ["Shift + encoder bank buttons", "Select the previous or next device on the track"],
+  ["Shift + Arp", "Latch the arpeggiator (it keeps playing after you let go)"],
+  ["Shift + turn an encoder (Scale mode)", "See a setting without changing it"]
+];
+const LK_ENC = [
+  ["Pad 1", "Plugin", "The 8 knobs control the selected device. Bank buttons go to the next 8 controls."],
+  ["Pad 2", "Mixer", "Track volume and pan."],
+  ["Pad 3", "Sends", "How much of each track goes to the return tracks (reverb, delay)."],
+  ["Pad 4", "Transport", "1 playback position, 2 horizontal zoom, 3 vertical zoom, 4 loop start, 5 loop end, 6 marker select, 8 tempo."],
+  ["Pads 5 to 8", "Custom 1 to 4", "Your own mappings, set up in Novation Components."]
+];
+const LK_PAD = [
+  ["Pad 9, once", "Session (clips)", "Each pad is a clip slot. Press to launch. Function changes the bottom row to Stop, Mute or Solo."],
+  ["Pad 9, twice", "Sequencer", "Step-sequence a MIDI clip from the pads."],
+  ["Pad 10", "Drum", "The default. Pads play a Drum Rack (notes C1 to D#2)."],
+  ["Pad 11", "User Chord", "Store your own chords on pads."],
+  ["Pad 12", "Arp Pattern", "Turn arpeggiator steps on and off."],
+  ["Pads 13 to 16", "Custom 1 to 4", "Your own mappings."]
+];
+const LK_TRANSPORT = [
+  ["Play", "Start playback. Shift + Play pauses or continues."],
+  ["Stop", "Stop. Press again to go back to the start."],
+  ["Record", "Record. In Session view it records into the selected clip slot; in Arrangement view it records along the timeline."],
+  ["Loop", "Turn the loop on or off."],
+  ["Capture MIDI", "Saves what you just played, even if you weren't recording. Great for happy accidents."],
+  ["Metronome", "Click on or off."],
+  ["Quantise", "Snap the last recorded or selected MIDI clip to the grid."],
+  ["Undo", "Undo. Shift + Undo is redo."]
+];
+const LK_FEATURES = [
+  { t:"Scale mode", s:["Press **Scale**.","Turn **encoder 1** to pick the root note (for your SLOOP chords, Eb).","Turn **encoder 2** to pick the scale (Major, Minor and others).","Turn **encoder 3** for how it behaves: **Snap to Scale** moves wrong notes to the nearest right one, **Filter out of Scale** silences wrong notes, **Easy Scale** puts the scale on the white keys.","Press **Scale** again to turn it off."], tip:"Turn on Live's own Scale Mode in a clip and the Launchkey follows it automatically." },
+  { t:"Chord Map", s:["Press **Chord Map**.","Pads 1 to 5 and 9 to 13 play chords that fit the current scale.","Turn the encoders for **Adventure** and **Explore** to change which chords you get, and **Spread** and **Roll** to change how they sound.","Hold a performance pad (6, 7, 8, 14, 15, 16) and press a chord pad for arpeggios, inversions or a bass split.","Press **Scene launch >** then a performance pad to latch it on."], tip:"An easy way to find lofi chord ideas. Record them with Capture MIDI." },
+  { t:"Fixed Chord", s:["Hold **Fixed Chord**.","Play a chord shape on the keys, up to six notes. Try a maj7: C, E, G, B.","Let go of **Fixed Chord**.","Now every single key you press plays that shape from that note.","Press **Fixed Chord** to turn it on or off."], tip:"One finger plays jazzy 7th chords. Perfect for stabs and pads." },
+  { t:"User Chord", s:["Hold **Shift** and press **pad 11**.","Hold a blank pad, play a chord on the keys (up to six notes), then let go of the pad.","Fill pads with your progression, for example your SLOOP chords Abmaj7, Gm7, Ebmaj7.","Use **Pad ˄ ˅** to transpose by a semitone, or with **Shift** by an octave.","To delete a chord, hold **Function** and press its pad."], tip:"Your own chord progression on pads. Play it with one hand, melody with the other." },
+  { t:"Arpeggiator", s:["Press **Arp**.","Hold a chord. It plays as a pattern.","Encoders: 1 tempo, 2 swing, 3 rate, 4 gate (note length), 5 type (Up, Down, Random and more), 6 octaves, 7 mutate, 8 rhythm.","**Shift + Arp** latches it, so it keeps going after you let go.","**Shift + pad 12** shows the arp pattern on the pads, where you can turn steps on and off."], tip:"For lofi, try a slow rate, gate about 60%, swing about 55%, and type Up over a maj7 chord." }
+];
+const LK_FLOWS = [
+  { t:"Record a melody", s:["Select the track with **Track < >** and arm it in Live.","Press **Metronome**, then **Record**.","Play, then press **Stop**.","Press **Quantise** if the timing needs tidying."] },
+  { t:"Catch an idea you weren't recording", s:["Just play along with the loop.","When you play something you like, press **Capture MIDI**.","Live creates a clip with what you just played."] },
+  { t:"Launch clips like a live set", s:["**Shift + pad 9** for Session mode.","Use **Pad ˄ ˅** and **Track < >** to move the box over your clips.","Press pads to launch clips and **Scene launch >** to launch a row.","Press **Function** to switch the bottom row to Stop, Mute or Solo."] },
+  { t:"Finger-drum a beat", s:["Put a Drum Rack kit on a track and select it.","**Shift + pad 10** for Drum mode.","Bottom-left pad is the first pad of the kit (C1). Hit harder for louder.","Record it, then use pad aftertouch or velocity to add ghost notes."] },
+  { t:"Mix with the knobs", s:["**Shift + pad 2** for Mixer mode.","The 8 encoders set volume and pan of 8 tracks.","**Shift + pad 3** for Sends, to add reverb or delay to each track."] },
+  { t:"Tweak a sound", s:["Click the instrument or effect in Live (or use **Shift + bank buttons**).","**Shift + pad 1** for Plugin mode.","Turn the encoders. The screen shows what each one controls.","Press the bank buttons for more controls."] }
+];
+const LK_DRILLS = [
+  "Set up the Launchkey in Live's preferences and play a sound.",
+  "Change octaves up and down, then reset with both Octave buttons.",
+  "Switch between all four encoder modes (Shift + pads 1 to 4) and watch the screen.",
+  "Record 4 bars of chords with Record, then Quantise them.",
+  "Use Capture MIDI to save something you played without recording.",
+  "Play a C major scale with Scale mode set to Eb major and Easy Scale.",
+  "Store your SLOOP chords as User Chords and play them over a beat.",
+  "Use Fixed Chord with a maj7 shape to play a one-finger progression.",
+  "Finger-drum a 2-bar beat in Drum mode.",
+  "Launch three clips and a scene from Session mode, then mute and solo tracks with Function.",
+  "Mix a loop using only the encoders in Mixer and Sends mode.",
+  "Make a lofi arp: slow rate, gate 60%, swing 55%, latched."
+];
+function lkTable(rows, heads){
+  return '<div class="matrix-wrap"><table class="matrix lk-t' + (heads.length > 2 ? " lk-t3" : "") + '"><thead><tr>' + heads.map(h => '<th>' + esc(h) + '</th>').join("") + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map((c, i) => (i ? '<td>' : '<th>') + fmtH(c) + (i ? '</td>' : '</th>')).join("") + '</tr>').join("") + '</tbody></table></div>';
+}
+function renderLk(){
+  S.lk = S.lk || {};
+  let h = '<div class="lab"><h2 class="lab-h">Launchkey 37 MK4 basics</h2><p class="goal">Set it up, learn what every control does, and memorise the shortcuts you\'ll use every session. Button names follow Novation\'s user guide; if yours looks different, check the <a href="https://userguides.novationmusic.com/hc/en-gb/articles/27612205862034" target="_blank" rel="noopener">online guide</a>.</p>';
+  h += '<h3 class="lab-sub">1. First-time setup</h3><div class="card"><ol class="hsteps">' + LK_SETUP.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol></div>';
+  h += '<h3 class="lab-sub">2. What everything does</h3><div class="card"><dl class="g-dl">' + LK_ZONES.map(z => '<dt>' + esc(z.t) + '</dt><dd>' + fmtH(z.d) + '</dd>').join("") + '</dl></div>';
+  h += '<h3 class="lab-sub">3. Shortcut cheat sheet</h3><div class="card"><h2>Shift and button combos</h2>' + lkTable(LK_SHIFT, ["Press", "What it does"]) + '</div>';
+  h += '<div class="card"><h2>Encoder modes (hold Shift + top-row pad)</h2>' + lkTable(LK_ENC, ["Shift +", "Mode", "Knobs control"]) + '</div>';
+  h += '<div class="card"><h2>Pad modes (hold Shift + bottom-row pad)</h2>' + lkTable(LK_PAD, ["Shift +", "Mode", "Pads do"]) + '</div>';
+  h += '<div class="card"><h2>Transport buttons</h2>' + lkTable(LK_TRANSPORT, ["Button", "What it does"]) + '<p class="hint">While you hold Shift, the pads light up to show which modes you can pick: the current mode is bright.</p></div>';
+  h += '<h3 class="lab-sub">4. Built-in music helpers</h3><div class="sound-grid">' + LK_FEATURES.map(f => '<div class="card"><h4>' + esc(f.t) + '</h4><ol class="hsteps">' + f.s.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol><p class="ear">' + fmtH(f.tip) + '</p></div>').join("") + '</div>';
+  h += '<h3 class="lab-sub">5. Everyday workflows in Live</h3><div class="sound-grid">' + LK_FLOWS.map(f => '<div class="card"><h4>' + esc(f.t) + '</h4><ol class="hsteps">' + f.s.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol></div>').join("") + '</div>';
+  h += '<h3 class="lab-sub">6. Practice drills</h3><div class="card"><ul class="lab-steps">';
+  LK_DRILLS.forEach((t, i) => { h += '<li><label><input type="checkbox" data-lkstep="' + i + '"' + (S.lk["s" + i] ? " checked" : "") + '> ' + esc(t) + '</label></li>'; });
+  h += '</ul><p class="hint">Do two or three drills at the start of each session until the shortcuts are automatic.</p></div></div>';
+  $("view-lk").innerHTML = h;
+}
+document.addEventListener("change", e => {
+  const i = e.target.dataset && e.target.dataset.lkstep; if (i === undefined) return;
+  S.lk = S.lk || {}; S.lk["s" + i] = e.target.checked; save();
 });
 
 load();

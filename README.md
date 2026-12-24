@@ -12,6 +12,7 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 
 - **Step-by-step lessons**: every task in the 12 weeks has a collapsible how-to with numbered steps, an example, and diagrams, animated piano rolls and Hear it buttons where they help
 
+- **Launchkey**: Launchkey 37 MK4 basics. Setup in Live, what every control does, Shift shortcuts, encoder and pad modes, transport buttons, Scale/Chord/Arp features, everyday workflows and practice drills
 - **Winds**: make sax, flute and trumpet parts sound real on a keyboard or in the piano roll. Stiff vs expressive demos, MIDI with expression, mod wheel and pitch bend, eight rules, setup in Live, instrument cards and a practice checklist
 - **Bonus**: a Standard-edition test drive. Nine devices to try on your own loop, a rating for each, and a verdict on whether upgrading is worth it
 
