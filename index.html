@@ -393,9 +393,14 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
       <div class="legend">Less <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More</div>
     </div>
 
+    <div class="card" id="syncCard">
+      <h2>Sync your devices</h2>
+      <div id="syncBody"></div>
+    </div>
+
     <div class="card">
       <h2>Back up your progress</h2>
-      <p class="hint">Progress is saved in this browser. Export a backup to move it to another device or browser. Uploaded audio and screenshots stay in this browser and aren't in the backup, so download them from each assignment first.</p>
+      <p class="hint">Progress is saved in this browser. Use sync above to share it between devices, or export a backup to keep a copy. Uploaded audio and screenshots stay in this browser and aren't in the backup, so download them from each assignment first.</p>
       <div class="row">
         <button class="btn" id="exportBtn">Export backup</button>
         <button class="btn" id="importBtn">Import backup</button>
@@ -648,6 +653,7 @@ function load(){
 }
 function save(){
   try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
+  syTouch();
 }
 
 /* ---------- Helpers ---------- */
@@ -960,6 +966,7 @@ $("importFile").addEventListener("change", async e => {
     const data = JSON.parse(await f.text());
     if (!data || typeof data !== "object" || !data.done || !data.log) throw new Error("bad");
     S = Object.assign(fresh(), data);
+    if (sy.cfg) { sy.cfg.base = null; syStore(); }
     save(); viewWeek = null; renderAll();
     toast("Backup imported");
   } catch (err) {
@@ -968,8 +975,8 @@ $("importFile").addEventListener("change", async e => {
   e.target.value = "";
 });
 $("resetBtn").addEventListener("click", () => {
-  if (!confirm("Reset all progress, notes and practice minutes? This can't be undone unless you have a backup.")) return;
-  S = fresh(); save(); dbClear().catch(() => {}); viewWeek = null; renderAll();
+  if (!confirm("Reset all progress, notes and practice minutes? This can't be undone unless you have a backup." + (sy.cfg ? " Sync will be turned off on this device, and the copy on GitHub and your other devices is kept." : ""))) return;
+  sy.cfg = null; syStore(); syShow(); S = fresh(); save(); dbClear().catch(() => {}); viewWeek = null; renderAll();
   toast("Progress reset");
 });
 
@@ -3379,7 +3386,7 @@ function renderAway(){
   h += '<h3 class="lab-sub" id="awTop">Practice</h3><div class="chips">' + AWAY_MODES.map(([k, n]) => '<button class="chip" data-awmode="' + k + '">' + n + '</button>').join("") + '</div><div class="card"><div id="awSub"></div><div id="awQ"></div></div><p class="hint">No sound? On an iPhone, turn off silent mode.</p>';
   h += '<h3 class="lab-sub">Course lessons you can do anywhere</h3><p class="lab-intro">These come from your 12 weeks. Ticking one here ticks it in the course too. Open the week for the full lesson.</p>';
   Object.entries(AWAY_TASKS).forEach(([w, ix]) => { h += '<div class="card"><h2>Week ' + w + ': ' + esc(WEEKS[w - 1].title) + '</h2><ul class="lab-steps">' + ix.map(i => { const t = WEEKS[w - 1].tasks[i]; return '<li><label><input type="checkbox" data-awtask="' + taskId(Number(w), i) + '"' + (S.done[taskId(Number(w), i)] ? " checked" : "") + '> <span><b>' + esc(t[0]) + '</b><br>' + esc(t[1]) + '</span></label></li>'; }).join("") + '</ul><button class="jump" data-awweek="' + w + '">Open week ' + w + '</button></div>'; });
-  h += '<div class="card"><h2>Using your phone and computer</h2><p>Progress is saved separately in each browser. Ticks and scores on your phone won\'t appear on your computer by themselves. Export backup on the Practice tab moves everything, but importing it <b>replaces</b> what\'s on the other device.</p><p>After you have opened this page once online, it also works offline.</p></div></div>';
+  h += '<div class="card"><h2>Using your phone and computer</h2><p>To keep both in step, turn on <b>Sync your devices</b> in the Practice tab. Set it up once on each device.</p><p>After you have opened this page once online, it also works offline.</p></div></div>';
   $("view-away").innerHTML = h; awShow();
 }
 document.addEventListener("click", e => {
@@ -3531,6 +3538,138 @@ document.addEventListener("change", e => {
   S.lk = S.lk || {}; S.lk["s" + i] = e.target.checked; save();
 });
 
+/* ---------- Sync between devices through a secret gist in the user's own GitHub account ---------- */
+const SYNC_KEY = "lofi-practice-room-sync", SYNC_FILE = "lofi-practice-room-sync.json", SYNC_API = "https://api.github.com";
+let sy = { cfg:null, timer:null, run:false, again:false };
+try { sy.cfg = JSON.parse(localStorage.getItem(SYNC_KEY)); } catch (e) {}
+function syStore(){ try { sy.cfg ? localStorage.setItem(SYNC_KEY, JSON.stringify(sy.cfg)) : localStorage.removeItem(SYNC_KEY); } catch (e) {} }
+const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const syStr = x => Array.isArray(x) ? "[" + x.map(syStr).join() + "]" : isObj(x) ? "{" + Object.keys(x).sort().map(k => JSON.stringify(k) + ":" + syStr(x[k])).join() + "}" : String(JSON.stringify(x));
+const sySame = (a, b) => syStr(a) === syStr(b);
+const syLocalSub = v => v && (v.kind === "audio" || v.kind === "image");
+/* what leaves this device: no uploaded files, no EWI hardware settings */
+function syDoc(){
+  const d = JSON.parse(JSON.stringify(S));
+  Object.keys(d.subs || {}).forEach(k => { if (syLocalSub(d.subs[k])) delete d.subs[k]; });
+  if (d.ewi) delete d.ewi.cfg;
+  return d;
+}
+/* three-way merge: b = last synced copy, l = this device, r = GitHub */
+function syMerge(b, l, r, path, first){
+  /* minutes and quiz scores are counters: add what each device gained since the last sync */
+  const isLog = path[0] === "log" && path.length === 2, isScore = path[0] === "away" && path[1] === "score" && path.length === 3;
+  if ((isLog || isScore) && l !== undefined && r !== undefined && !sySame(l, b) && !sySame(r, b)) {
+    if (first) return isLog ? Math.max(l, r) : l[1] >= r[1] ? l : r;
+    if (isLog) return Math.max(0, l + r - (b || 0));
+    const B = b || [0, 0]; return [0, 1].map(i => Math.max(0, l[i] + r[i] - B[i]));
+  }
+  /* equal objects are still opened up, because equal counters may both have grown */
+  if (sySame(r, b) || (!(isObj(l) && isObj(r)) && sySame(l, r))) return l;
+  if (sySame(l, b)) return r;
+  const unit = path[0] === "subs" && path.length === 2;
+  if (!unit && isObj(l) && isObj(r)) {
+    const o = {}, B = isObj(b) ? b : {};
+    new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => { if (k === "__proto__") return; const v = syMerge(B[k], l[k], r[k], path.concat(k), first); if (v !== undefined) o[k] = v; });
+    return o;
+  }
+  if (l === undefined) return r;
+  if (r === undefined) return l;
+  if (unit) return (l.at || 0) > (r.at || 0) ? l : r;
+  if (typeof l === "string" && typeof r === "string") return l.includes(r) ? l : r.includes(l) ? r : r + "\n\n" + l;
+  if (typeof l === "boolean" && typeof r === "boolean") return l || r;
+  return l;
+}
+async function syFetch(path, opt = {}){
+  let r;
+  try { r = await fetch(SYNC_API + path, Object.assign({ cache:"no-store" }, opt, { headers:{ Authorization:"Bearer " + sy.cfg.token, Accept:"application/vnd.github+json" } })); }
+  catch (e) { throw new Error("offline"); }
+  if (r.ok) return r.json();
+  throw Object.assign(new Error(r.status === 401 ? "GitHub didn't accept the token. It may have expired or been copied incompletely. Turn off sync, then connect with a new one." : r.status === 403 || r.status === 429 ? "GitHub refused the request. Check that the token has the gist permission, or wait a few minutes and try again." : r.status === 404 ? "GitHub couldn't find the sync file. Check that the token has the gist permission." : "GitHub had a problem (" + r.status + "). It will try again later."), { status:r.status });
+}
+async function syFind(){
+  for (let p = 1; p <= 10; p++) {
+    const l = await syFetch("/gists?per_page=100&page=" + p), m = l.filter(g => g.files && g.files[SYNC_FILE]);
+    if (m.length) return m.sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0].id;
+    if (l.length < 100) return null;
+  }
+  return null;
+}
+const syTyping = () => !document.hidden && document.activeElement && (document.activeElement.tagName === "TEXTAREA" || /^(text|number|password)$/.test(document.activeElement.type || ""));
+const syBusy = () => syTyping() || activeStops.size > 0 || !!rec.cur;
+function syApply(m){
+  const keep = Object.fromEntries(Object.entries(S.subs || {}).filter(([, v]) => syLocalSub(v))), cfg = S.ewi && S.ewi.cfg, kb = S.kb;
+  S = Object.assign(fresh(), JSON.parse(JSON.stringify(m)));
+  S.subs = Object.assign({}, S.subs, keep); if (cfg) S.ewi = Object.assign({}, S.ewi, { cfg });
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
+  return (kb === true) !== (S.kb === true);
+}
+function syRefresh(){
+  renderHeader(); $("goalSel").value = String(S.goal);
+  const t = document.querySelector('nav.tabs [aria-selected="true"]'), v = t && t.dataset.view, y = scrollY;
+  ({ week:renderWeek, course:renderCourse, practice:renderPractice, bonus:renderBonus, winds:renderWinds, lk:renderLk, lofi:renderLab, game:renderGame }[v] || (() => {}))();
+  if (v === "away") { document.querySelectorAll("[data-awtask]").forEach(c => c.checked = !!S.done[c.dataset.awtask]); if (aw.mode === "ideas") awIdeas(); if (aw.mode === "listen") awListen(); }
+  if (v === "ewi") document.querySelectorAll("[data-estep]").forEach(c => c.checked = !!(S.ewi && S.ewi[c.dataset.estep]));
+  scrollTo({ top:y });
+}
+async function syncNow(){
+  if (!sy.cfg) return;
+  if (sy.run) { sy.again = true; return; }
+  if (syBusy()) { syTouch(); return; }
+  sy.run = true; let kbChanged = false; const cfg = sy.cfg; syShow("Syncing...");
+  try {
+    if (!cfg.id) { cfg.id = await syFind(); cfg.base = null; }
+    if (sy.cfg !== cfg) return;
+    let remote = null;
+    if (cfg.id) {
+      const g = await syFetch("/gists/" + cfg.id), f = g.files && g.files[SYNC_FILE];
+      if (f) { if (f.truncated) throw new Error("The sync file has grown too big to read. Export a backup and tell Claude."); try { remote = JSON.parse(f.content); } catch (e) { throw new Error("The sync file on GitHub is damaged, so nothing was changed. Restore an older version from the gist's history."); }
+        if (!isObj(remote) || !isObj(remote.done) || !isObj(remote.log)) throw new Error("The sync file on GitHub isn't valid, so nothing was changed."); }
+    }
+    if (sy.cfg !== cfg) return;
+    /* an upload may have arrived even though its reply was lost */
+    if (cfg.pend && remote && sySame(remote, cfg.pend)) cfg.base = cfg.pend;
+    const local = syDoc(), merged = remote ? syMerge(cfg.base || {}, local, remote, [], !cfg.base) : local;
+    if (!sySame(merged, local)) {
+      if (syBusy()) { syTouch(); return; }
+      kbChanged = syApply(merged); cfg.base = remote; syStore(); syRefresh();
+    }
+    if (!remote || !sySame(merged, remote)) {
+      cfg.pend = merged; if (sy.cfg === cfg) syStore();
+      const text = JSON.stringify(merged), body = JSON.stringify(cfg.id ? { files:{ [SYNC_FILE]:{ content:text } } } : { description:"Lofi Practice Room progress sync", public:false, files:{ [SYNC_FILE]:{ content:text } } });
+      const g = await syFetch(cfg.id ? "/gists/" + cfg.id : "/gists", { method:cfg.id ? "PATCH" : "POST", body, keepalive:body.length < 30000 });
+      cfg.id = g.id;
+    }
+    cfg.base = merged; cfg.pend = null; cfg.at = Date.now(); cfg.err = ""; if (sy.cfg === cfg) syStore();
+  } catch (e) {
+    if (e.status === 404 && cfg.id) { cfg.id = null; cfg.base = null; sy.again = !cfg.err; }
+    cfg.err = e.message === "offline" ? "You're offline. It will sync when you're back." : e.message; if (sy.cfg === cfg) syStore();
+  } finally { sy.run = false; syShow(); }
+  if (kbChanged && sy.cfg && !cfg.err) { location.reload(); return; }
+  if (sy.again) { sy.again = false; syTouch(); }
+}
+function syTouch(){ if (!sy.cfg) return; clearTimeout(sy.timer); sy.timer = setTimeout(syncNow, 4000); }
+function syShow(msg){
+  const el = $("syncBody"); if (!el) return; const c = sy.cfg;
+  if (!c) {
+    if ($("syTok")) return;
+    el.innerHTML = '<p class="hint">Keep your phone and computer in step. Your progress is saved to a secret gist (a small unlisted file) in your own GitHub account. Do these steps once on each device.</p><ol class="hsteps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Lofi%20Practice%20Room%20sync" target="_blank" rel="noopener">Create a GitHub token</a>. The only box ticked should be <b>gist</b>.</li><li>Choose an expiration, press <b>Generate token</b> and copy it.</li><li>Paste it here and press Connect.</li></ol><form id="syForm" class="row"><label class="sr" for="syTok">GitHub token</label><input class="num-in" style="flex:1;min-width:180px" id="syTok" type="password" autocomplete="off" placeholder="Paste token"><button class="btn primary">Connect</button></form><p class="hint" style="margin-top:12px">The token stays in this browser, and is only sent to GitHub. It can read and change all your gists, so only use it on your own devices. A secret gist isn\'t listed, but anyone with its link could read it.</p>';
+    return;
+  }
+  el.innerHTML = '<p role="status"' + (c.err && !msg ? ' style="color:var(--rose)"' : "") + '><b>' + esc(msg || c.err || "Sync is on.") + '</b></p>' + (c.at ? '<p class="hint">Last synced ' + esc(new Date(c.at).toLocaleString()) + '</p>' : "") + '<div class="row"><button class="btn primary" data-sy="now">Sync now</button><button class="btn" data-sy="off">Turn off on this device</button></div><p class="hint" style="margin-top:12px">Syncs when you open the page and a few seconds after each change. Uploaded audio, screenshots and EWI settings stay on this device.</p>';
+}
+document.addEventListener("submit", e => {
+  if (e.target.id !== "syForm") return; e.preventDefault();
+  const t = $("syTok").value.trim(); if (!t) return; $("syTok").blur();
+  sy.cfg = { token:t, id:null, base:null, at:0, err:"" }; syStore(); syShow("Connecting..."); syncNow();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sy]"); if (!b) return;
+  if (b.dataset.sy === "now") syncNow();
+  else { clearTimeout(sy.timer); sy.cfg = null; syStore(); syShow(); toast("Sync is off here. Your progress is still on this device."); }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(sy.timer); syncNow(); });
+addEventListener("online", syncNow);
+
 load();
 applyKbMode();
 $("hasKb").checked = S.kb === true;
@@ -3540,6 +3679,8 @@ buildKeyboard();
 const firstExplore = WEEKS[currentWeek()-1].explore[0];
 setPattern(firstExplore[1], firstExplore[2]);
 renderAll();
+syShow();
+syncNow();
 </script>
 </body>
 </html>

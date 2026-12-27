@@ -32,7 +32,9 @@ Every week ends with an assignment you can submit and play back in the browser:
 - **Loop test** (weeks 4, 10): plays your loop on repeat and checks it is a whole number of bars with a smooth seam
 - **Stem mixer** (weeks 11, 12): plays calm, active and intense stems in sync with an intensity slider
 
-Progress is saved in your browser (localStorage), and uploaded audio and screenshots in IndexedDB. Use **Export backup** on the Practice tab to move it between devices.
+Progress is saved in your browser (localStorage), and uploaded audio and screenshots in IndexedDB. Use **Export backup** on the Practice tab to keep a copy.
+
+**Sync** (Practice tab) keeps devices in step through a secret gist in your GitHub account. It needs a token with only the `gist` scope, which is kept in the browser and never in this repo. Changes from both devices are merged. Uploaded audio, screenshots and EWI settings are not synced.
 
 ## Run it
 
