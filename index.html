@@ -147,6 +147,20 @@ kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;bo
 .bonus-note{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text)}
 .card a{color:var(--lamp)}
 
+/* EWI */
+.ewi-body{stroke:var(--line);stroke-width:26;stroke-linecap:round}
+.ewi-on{fill:var(--lamp)}.ewi-off{fill:var(--surface-2);stroke:var(--muted)}
+.ewi-fing{width:150px;height:auto;display:block}
+.ewi-drill{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ewi-big{font:800 2.4rem/1.1 "Bricolage Grotesque",sans-serif;margin:4px 0 8px}
+.ewi-gap{margin-top:16px}.ewi-chips{margin-bottom:16px}
+.chip[aria-pressed="true"]{background:var(--lamp);color:var(--bg);font-weight:700}
+.ewi-note{font-size:1.4rem;color:var(--lamp)}
+.ewi-m{display:grid;grid-template-columns:110px 1fr 48px;gap:10px;align-items:center;margin:8px 0}
+.ewi-m em{height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.ewi-m i{display:block;height:100%;width:0;background:var(--sage)}
+.ewi-sl{display:block;margin:16px 0}.ewi-sl input{width:100%;accent-color:var(--lamp)}.ewi-sl small{color:var(--muted)}
+
 /* Lofi lab */
 .lab-h{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em}
 .lab-sub{font-size:1.5rem;font-weight:800;margin:30px 0 6px}
@@ -302,6 +316,7 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="lofi" aria-selected="false">Lofi lab</button>
     <button role="tab" data-view="game" aria-selected="false">Game audio</button>
     <button role="tab" data-view="winds" aria-selected="false">Winds</button>
+    <button role="tab" data-view="ewi" aria-selected="false">EWI + SWAM</button>
     <button role="tab" data-view="bonus" aria-selected="false">Bonus</button>
     <button role="tab" data-view="lk" aria-selected="false">Launchkey</button>
     <button role="tab" data-view="keys" aria-selected="false">Keyboard</button>
@@ -379,6 +394,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
   <section class="view" id="view-game" aria-label="Game audio" hidden></section>
 
   <section class="view" id="view-winds" aria-label="Winds" hidden></section>
+
+  <section class="view" id="view-ewi" aria-label="EWI and SWAM" hidden></section>
 
   <section class="view" id="view-bonus" aria-label="Bonus lesson" hidden></section>
 
@@ -681,6 +698,7 @@ function showView(name){
   if (name === "game") renderGame();
   if (name === "bonus") renderBonus();
   if (name === "winds") renderWinds();
+  if (name === "ewi") renderEwi(); else ewi.drill = null;
   if (name === "lk") renderLk();
   window.scrollTo({ top: 0 });
 }
@@ -2897,7 +2915,7 @@ function windMidi(id, expressive){
 }
 function renderWinds(){
   S.winds = S.winds || {};
-  let h = '<div class="lab"><h2 class="lab-h">Winds: sax, flute and trumpet</h2><p class="goal">Make keyboard or drawn parts sound like real players. A real wind player shapes every note with breath, so the work is in expression, vibrato and pitch bend, not in finding the perfect sample.</p>';
+  let h = '<div class="lab"><h2 class="lab-h">Winds: sax, flute and trumpet</h2><p class="goal">Make keyboard or drawn parts sound like real players. A real wind player shapes every note with breath, so the work is in expression, vibrato and pitch bend, not in finding the perfect sample.</p><p class="ear">Playing with your EWI USB? Its setup, fingerings and four-week plan are in the <b>EWI + SWAM</b> tab.</p>';
   h += '<h3 class="lab-sub">Hear the difference</h3><p class="lab-intro">The same phrase twice: first stiff, then with breath, vibrato, a scoop and a fall. These are simple browser synths, so listen to the shape, not the tone.</p><div class="sound-grid">';
   WINDS.forEach(w => {
     h += '<div class="card"><h4>' + esc(w.name) + '</h4><div class="row">'
@@ -2925,6 +2943,237 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const i = e.target.dataset && e.target.dataset.wstep; if (i === undefined) return;
   S.winds = S.winds || {}; S.winds["s" + i] = e.target.checked; save();
+});
+
+/* ---------- EWI USB + SWAM ---------- */
+const EWI_DAY1 = [
+  "Hang the EWI from its neck strap so your hands don't carry the weight.",
+  "Hold it **only by the plastic casing** and plug the USB cable straight into the computer, not into a hub. It calibrates its touch sensors as it powers on, so don't touch any metal until the light is steady.",
+  "Put both thumbs on the back. Each thumb must touch a **ground plate**, or the keys won't respond properly.",
+  "Rest your left thumb across the **octave rollers**, and your right thumb **between** the two bend plates without touching either.",
+  "Hold the mouthpiece lightly between your lips and teeth and blow gently. You need very little air.",
+  "Press **Connect EWI** below and check that the breath meter moves.",
+  "Press **Use sax fingering**. The EWI's factory setting is its own EWI fingering, not sax."
+];
+const EWI_PARTS = [
+  { t:"Mouthpiece", d:"Senses two things: how hard you **blow** (loudness and tone) and how hard you **bite** (vibrato). It isn't a reed, so there is no embouchure to learn." },
+  { t:"Note keys", d:"Metal touch sensors that don't move. **Touching one plays it**, so hover your fingers just above the keys you aren't using." },
+  { t:"Octave rollers", d:"Under your left thumb. Slide between them to change octave. Move your whole wrist slightly instead of bending the thumb, and don't press." },
+  { t:"Ground plates", d:"One per thumb. They complete the circuit through your body. If you lose contact, notes go wrong." },
+  { t:"Bend plates", d:"Either side of your right thumb. The upper one bends the pitch up, the lower one bends it down. Use them for scoops and falls." },
+  { t:"Reset button", d:"Tap it to stop a stuck note. Hold it for five seconds to recalibrate (steps are in Fix a problem)." }
+];
+const SWAM_INSTALL = [
+  "Wait until you can play a slow C major scale on the EWI. The SWAM trial lasts **15 days**, so don't spend it on setup.",
+  "On audiomodeling.com, open **SWAM Saxophones** and choose the trial. Create your account and follow the emails they send.",
+  "Install the **Audio Modeling Software Center** from your customer portal, log in, then download and authorize SWAM Saxophones there. Activation needs the internet.",
+  "Include the **VST3** version. It installs to `C:\\Program Files\\Common Files\\VST3`.",
+  "In Live, open **Options > Settings > Plug-Ins** (called Preferences in older versions). Turn on **Use VST3 Plug-In System Folders** and press **Rescan**.",
+  "In Live's browser, open **Plug-Ins** and look for the SWAM saxes under Audio Modeling."
+];
+const SWAM_LIVE = [
+  "Close this page's EWI connection first (press **Disconnect**). On Windows only one program may be able to use the EWI at a time.",
+  "Plug in the EWI **before** you open Live.",
+  "In **Settings > Link, Tempo & MIDI**, find the EWI under input ports. Turn **Track on** and **Remote off**.",
+  "In **Settings > Audio**, choose an **ASIO** driver (ASIO4ALL if you have no audio interface) and a buffer of **128** samples. If it crackles, try 256.",
+  "Make a MIDI track (`Ctrl+Shift+T`) and drag **SWAM Tenor Sax** onto it.",
+  "Set the track's **MIDI From** to the EWI, so the Launchkey doesn't trigger it too. Arm the track.",
+  "In SWAM, open the **main menu > Controller Mapping > MIDI Mapping & Quick Reset** and load the **wind controller** template.",
+  "Check that **Expression** is on **CC 2**. SWAM starts on CC 11, but the EWI sends breath on CC 2. Type the number in. Don't use Learn for this one, because blowing sends several signals at once and Learn may grab the wrong one.",
+  "Set SWAM's **Pitch Bend Up** and **Pitch Bend Down** to **2** semitones to start.",
+  "Blow a long, soft note. It should start quietly, swell as you blow harder and fade as you ease off.",
+  "Save it: click the disk icon on the plug-in in Live, and name it **EWI Tenor**. Next time it loads ready to play."
+];
+const SWAM_KNOBS = [
+  { t:"Expression curve", d:"If you have to blow hard to get any volume, use the **Curve** button on Expression to make soft breath count for more. Aim to play mostly in the middle. SWAM shows a red halo if Expression stays above 75%." },
+  { t:"Breath noise", d:"The air in the sound. Turn it up a little for lofi." },
+  { t:"Key noise", d:"Soft pad clicks. A small amount sounds human, a lot sounds broken." },
+  { t:"Growl and flutter", d:"Leave both at zero at first. Add a touch of growl on one loud note, not a whole solo." },
+  { t:"Vibrato", d:"Make it yourself with your bite. If SWAM is adding its own as well, turn its **Vibrato Depth** down." },
+  { t:"Portamento", d:"Slides between notes. Keep it low, or fast lines turn to mush." }
+];
+const EWI_RECORD = [
+  "Turn on the metronome with a 1-bar count-in and set a slow tempo, around 75 BPM.",
+  "Press the record button in an empty clip slot on the SWAM track. Play a short phrase.",
+  "If you forgot to press record, use **Capture MIDI**. It saves what you just played.",
+  "Double-click the clip. Delete very short stray notes, which come from fingers not landing together.",
+  "Open the clip's **Envelopes** panel, choose **MIDI Ctrl**, then **2 Breath**. That line is your breath. You can redraw a weak swell without playing it again.",
+  "Avoid quantizing to 100%. Set the amount to about 50% so it still sounds played.",
+  "Send 20 to 30% to your reverb return. For lofi, add a gentle low-pass around 7 kHz.",
+  "**Before the trial ends**, freeze and flatten or export any sax parts you want to keep as audio. They may not play once the trial is over."
+];
+const EWI_WEEKS = [
+  { t:"Week 1: Air, fingers and one octave", g:"Play a slow C major scale without stray notes. No SWAM yet, just this page.",
+    s:["Set up the EWI and switch it to sax fingering","Play 10 long notes on G, 8 beats each: start silent, swell, fade to silent","Pass the **Left hand** drill twice with fewer than 5 stray notes","Pass the **C major scale** drill","Say 'da' to start each note and repeat one note four times cleanly"],
+    a:"Play C major up and down at 60 BPM, one note per beat, twice in a row." },
+  { t:"Week 2: Octaves, then SWAM", g:"Cross octaves smoothly and get SWAM playing in Live.",
+    s:["Play G, move up one octave with your thumb, and come back, 10 times","Start the SWAM trial and install it","Set up the track in Live and save it as EWI Tenor","Play the same long notes in SWAM and adjust the Expression curve","Record a 2-bar phrase using only G, A, C and D"],
+    a:"Record a 4-bar sax melody over one of your loops, with a rest in every second bar." },
+  { t:"Week 3: Make it sound like a sax", g:"Add vibrato, scoops and falls on purpose.",
+    s:["Hold a note straight for 2 beats, then add slow bites for 2 beats","Scoop: touch the lower bend plate, start the note, then slide off it","Fall: slide onto the lower bend plate as you stop blowing","Pass the **F major** and **B flat major** drills","Record one phrase three ways: plain, with vibrato, with a scoop and a fall"],
+    a:"Record an 8-bar answer to your chords. Use one scoop, one fall and vibrato on long notes only." },
+  { t:"Week 4: A finished part, plus flute and trumpet", g:"Put a sax part in a real track and try the other instruments.",
+    s:["Tidy the notes and breath curve in a take you like","Add reverb and a low-pass, then set the level so the sax sits behind or above the chords","Try a flute sound with soft, breathy tonguing and long phrases","Try a trumpet sound with short, firm notes","Export your sax parts as audio before the trial ends"],
+    a:"Finish a 1-minute lofi loop with a sax lead. Then decide whether SWAM is worth buying." }
+];
+const EWI_FIX = [
+  ["No sound in SWAM", "Check that Expression is on CC 2, the track is armed and MIDI From is the EWI. SWAM stays silent until it receives breath."],
+  ["Notes play at one volume", "SWAM isn't following your breath. Set Expression to CC 2."],
+  ["Wrong notes when you play sax fingerings", "The EWI is still in EWI fingering. Press Use sax fingering above."],
+  ["Lots of tiny extra notes", "Your fingers aren't landing together. Slow down, and raise Key delay to 10 to 12."],
+  ["Stuck note or dead keys", "Hold only the plastic. Hold the reset button for five seconds until the light flashes quickly. Let go when it stops flashing."],
+  ["Keys don't respond well", "Dry hands. Akai suggests a very small amount of non-greasy hand lotion. Also check that both thumbs touch the ground plates."],
+  ["Out of tune", "Unplug it, hold only the plastic and plug it back in. Then check you aren't biting or resting on a bend plate."],
+  ["Vibrato is too wild", "Bite more gently, then lower Bite vibrato amount above."],
+  ["Low or high notes are silent", "They may be outside that sax's range. Change octave with your left thumb."],
+  ["Noticeable delay", "Use an ASIO driver, lower the buffer size and close other audio programs."],
+  ["Live or this page can't see the EWI", "Only one may be able to use it at a time. Close the other, replug the EWI, then reopen."]
+];
+const EWI_CARE = "After playing, wipe the keys, plates and rollers with a soft dry cloth and empty the moisture valve at the bottom. Clean the mouthpiece before first use if you bought it used: Akai says to wipe it with disinfectant alcohol or mild soap and dry it.";
+
+/* Standard sax fingerings by touched key */
+const EK = [
+  ["B","Left index",70,40,13],["bis","Left index, between B and A",98,62,8],["A","Left middle",70,84,13],["G","Left ring",70,122,13],["G#","Left little finger",112,142,9],
+  ["F","Right index",70,196,13],["E","Right middle",70,236,13],["D","Right ring",70,276,13],["Eb","Right little finger, upper",112,298,9],["C","Right little finger, lower",112,326,9]
+];
+const EF = {
+  "C":["B","A","G","F","E","D","C"], "D":["B","A","G","F","E","D"], "Eb":["B","A","G","F","E","D","Eb"], "E":["B","A","G","F","E"],
+  "F":["B","A","G","F"], "F#":["B","A","G","E"], "G":["B","A","G"], "G#":["B","A","G","G#"], "A":["B","A"], "Bb":["B","bis"],
+  "B":["B"], "C (middle)":["A"], "C#":[]
+};
+const EPC = { "C":0,"C#":1,"D":2,"Eb":3,"E":4,"F":5,"F#":6,"G":7,"G#":8,"A":9,"Bb":10,"B":11,"C (middle)":0 };
+const EDRILLS = {
+  left:{ n:"Left hand", s:["G","A","B","A","G","A","B","C (middle)","B","A","G"] },
+  cmaj:{ n:"C major scale", s:["C","D","E","F","G","A","B","C (middle)","B","A","G","F","E","D","C"] },
+  fmaj:{ n:"F major", s:["F","G","A","Bb","C (middle)","Bb","A","G","F","E","D","C"] },
+  bbmaj:{ n:"B flat major", s:["Bb","C (middle)","Bb","A","G","F","Eb","D","C","D","Eb","F","G","A","Bb"] },
+  blues:{ n:"G blues lick", s:["G","Bb","C (middle)","C#","C (middle)","Bb","G"] }
+};
+let ewi = { acc:null, inp:null, out:null, syn:null, held:[], drill:null, sel:"G" };
+function ewiFinger(name, title){
+  const on = EF[name] || [];
+  let s = '<line x1="70" y1="20" x2="70" y2="340" class="ewi-body"/>';
+  s += vT(8, 88, "Left", "vt") + vT(8, 240, "Right", "vt");
+  EK.forEach(k => { const o = on.includes(k[0]);
+    s += '<circle cx="' + k[2] + '" cy="' + k[3] + '" r="' + k[4] + '" class="' + (o ? "ewi-on" : "ewi-off") + '"/>'
+      + vT(k[2] + (k[2] > 80 ? 16 : -20), k[3] + 4, k[0], o ? "c-t" : "vt", k[2] > 80 ? "" : "end"); });
+  return '<svg viewBox="0 0 160 350" class="ewi-fing" role="img" aria-label="' + esc("Fingering for " + name + ": " + (on.length ? "touch " + on.join(", ") : "touch no keys")) + '">' + s + '</svg>';
+}
+function ewiStatus(t, bad){ const e = $("ewiStatus"); if (e) { e.textContent = t; e.style.color = bad ? "var(--rose)" : ""; } }
+function ewiSet(msb, lsb, v){
+  if (!ewi.out) { ewiStatus("Connect the EWI first.", true); return false; }
+  try { ewi.out.send([0xB0,99,msb,0xB0,98,lsb,0xB0,6,v]); return true; }
+  catch (e) { ewiStatus("Couldn't send to the EWI. Replug it and connect again.", true); return false; }
+}
+function ewiSynth(){
+  if (ewi.syn) return ewi.syn;
+  const a = audioCtx(); if (!a) return null;
+  const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 600; g.gain.value = 0;
+  o.connect(f); f.connect(g); g.connect(directOut); o.start();
+  return ewi.syn = { a, o, f, g };
+}
+function ewiLevel(v){
+  const s = ewi.syn; if (!s) return;
+  const x = ewi.held.length && $("ewiSound") && $("ewiSound").checked ? v / 127 : 0, t = s.a.currentTime;
+  s.g.gain.setTargetAtTime(0.35 * Math.pow(x, 1.4), t, 0.012); s.f.frequency.setTargetAtTime(350 + 3200 * x, t, 0.015);
+}
+function ewiMeter(id, pct, txt){ const m = $(id); if (!m) return; m.querySelector("i").style.width = pct + "%"; m.querySelector("b").textContent = txt; }
+function ewiMsg(e){
+  const [st, d1, d2] = e.data, c = st & 0xf0;
+  if (c === 0xB0 && d1 === 2) { ewi.breath = d2; ewiMeter("mBreath", d2 / 1.27, d2); ewiLevel(d2); }
+  else if (c === 0xE0) { const v = ((d2 << 7) | d1) - 8192; ewiMeter("mBend", Math.abs(v) / 81.92, v === 0 ? "none" : (v > 0 ? "up" : "down")); if (ewi.syn) ewi.syn.o.detune.setTargetAtTime(v / 8192 * 200, ewi.syn.a.currentTime, 0.008); }
+  else if (c === 0x90 && d2 > 0) {
+    ewi.held = ewi.held.filter(n => n !== d1); ewi.held.push(d1);
+    if (ewi.syn) ewi.syn.o.frequency.setTargetAtTime(440 * Math.pow(2, (d1 - 69) / 12), ewi.syn.a.currentTime, 0.004);
+    if ($("ewiNote")) $("ewiNote").textContent = noteName(d1);
+    ewiLevel(ewi.breath || 0); ewiDrillNote(d1);
+  }
+  else if (c === 0x80 || c === 0x90) { ewi.held = ewi.held.filter(n => n !== d1); ewiLevel(ewi.breath || 0); }
+}
+async function ewiConnect(){
+  if (!navigator.requestMIDIAccess) { ewiStatus("This browser doesn't support MIDI. Use Chrome or Edge on your computer.", true); return; }
+  try {
+    ewiSynth();
+    ewiDisconnect(true);
+    ewi.acc = await navigator.requestMIDIAccess();
+    const pick = m => [...m.values()].find(p => /ewi/i.test(p.name || ""));
+    ewi.inp = pick(ewi.acc.inputs) || null; ewi.out = pick(ewi.acc.outputs) || null;
+    if (!ewi.inp) { ewiStatus("No EWI found. Plug it in straight to the computer, close Live, and press Connect again.", true); return; }
+    ewi.inp.addEventListener("midimessage", ewiMsg); await ewi.inp.open();
+    ewiStatus("Connected to " + ewi.inp.name + ". Blow gently to test it." + (ewi.out ? "" : " Settings can't be changed because its output port wasn't found."));
+  } catch (err) { ewiStatus("Couldn't open the EWI. Allow MIDI for this site, close Live if it's open, and try again.", true); }
+}
+function ewiDisconnect(quiet){
+  ewi.held = []; ewiLevel(0);
+  if (ewi.inp) { ewi.inp.removeEventListener("midimessage", ewiMsg); ewi.inp.close(); }
+  if (ewi.out) ewi.out.close();
+  ewi.inp = ewi.out = null; if (!quiet) ewiStatus("Disconnected. You can open Live now.");
+}
+function ewiDrillShow(){
+  const el = $("ewiDrill"); if (!el) return; const d = ewi.drill;
+  if (!d) { el.innerHTML = '<p class="hint">Pick a drill. The page shows each fingering and moves on when you play the right note.</p>'; return; }
+  const seq = EDRILLS[d.id].s;
+  if (d.i >= seq.length) { el.innerHTML = '<p class="ewi-big">Done</p><p>' + (d.miss === 0 ? "No stray notes. Try it faster." : d.miss + " stray note" + (d.miss === 1 ? "" : "s") + ". " + (d.miss < 5 ? "Good. Run it again and aim for zero." : "Slow down and move your fingers together.")) + '</p>'; return; }
+  el.innerHTML = '<div class="ewi-drill"><div>' + ewiFinger(seq[d.i]) + '</div><div><p class="hint">Note ' + (d.i + 1) + ' of ' + seq.length + '</p><p class="ewi-big">' + esc(seq[d.i]) + '</p><p>Next: ' + esc(seq[d.i + 1] || "finish") + '</p><p class="hint">Stray notes: ' + d.miss + '</p></div></div>';
+}
+function ewiDrillNote(n){
+  const d = ewi.drill; if (!d) return; const seq = EDRILLS[d.id].s; if (d.i >= seq.length) return;
+  if (n % 12 === EPC[seq[d.i]]) d.i++; else d.miss++;
+  ewiDrillShow();
+}
+function ewiFingShow(){
+  const on = EF[ewi.sel];
+  $("ewiFing").innerHTML = ewiFinger(ewi.sel) + '<div><p class="ewi-big">' + esc(ewi.sel) + '</p><p>' + (on.length ? "Touch " + on.map(k => esc(k)).join(", ") + "." : "Touch no keys. Keep both thumbs in place.") + '</p></div>';
+  document.querySelectorAll("[data-efing]").forEach(b => b.setAttribute("aria-pressed", b.dataset.efing === ewi.sel));
+}
+function renderEwi(){
+  S.ewi = S.ewi || {}; const c = S.ewi.cfg = Object.assign({ kd:7, bg:64, bv:64 }, S.ewi.cfg);
+  const ol = a => '<ol class="hsteps">' + a.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol>';
+  const dl = a => '<dl class="g-dl">' + a.map(x => '<dt>' + esc(x.t) + '</dt><dd>' + fmtH(x.d) + '</dd>').join("") + '</dl>';
+  const meter = (id, l) => '<div class="ewi-m" id="' + id + '"><span>' + l + '</span><em><i></i></em><b>0</b></div>';
+  const sl = (id, l, v, lo, hi, h) => '<label class="ewi-sl" for="' + id + '"><span>' + l + ' <b id="' + id + 'V">' + v + '</b></span><input type="range" id="' + id + '" min="' + lo + '" max="' + hi + '" value="' + v + '"><small>' + h + '</small></label>';
+  let h = '<div class="lab"><h2 class="lab-h">EWI USB and SWAM</h2><p class="goal">Set up your Akai EWI USB, relearn sax fingerings, and play realistic sax in Live. Work through it in order. The four-week plan is in section 7.</p>';
+  h += '<h3 class="lab-sub">1. First 15 minutes</h3><div class="card">' + ol(EWI_DAY1) + '</div>';
+  h += '<h3 class="lab-sub">2. Test and set up your EWI</h3><div class="card"><p class="hint">Works in Chrome or Edge on your computer. Close Live first.</p><div class="row"><button class="btn primary" id="ewiConn">Connect EWI</button><button class="btn" id="ewiDis">Disconnect</button><label class="check"><input type="checkbox" id="ewiSound" checked> Play a simple sound</label></div><p id="ewiStatus" class="midi-status" role="status">Not connected.</p>'
+    + '<p>Note: <b class="ewi-note" id="ewiNote">none</b></p>' + meter("mBreath", "Breath") + meter("mBend", "Bend and bite")
+    + '<div class="row ewi-gap"><button class="btn primary" data-efm="1">Use sax fingering</button><button class="btn" data-efm="0">Use EWI fingering</button></div>'
+    + sl("ewKd", "Key delay", c.kd, 0, 20, "Factory setting is 7. Try 10 to 12 if you get lots of stray notes.")
+    + sl("ewBg", "Breath sensitivity", c.bg, 0, 127, "Factory setting is 64. Higher needs less air.")
+    + sl("ewBv", "Bite vibrato amount", c.bv, 0, 127, "Factory setting is 64. Lower it if vibrato sounds wild.")
+    + '<div class="row"><button class="btn" id="ewiFactory">Put these settings back to factory</button></div><p class="hint">The sliders show what this page last sent, not what is stored in the EWI. If a setting is lost after you unplug it, connect and set it again.</p></div>';
+  h += '<h3 class="lab-sub">3. What each part does</h3><div class="card">' + dl(EWI_PARTS) + '<p class="ear">' + esc(EWI_CARE) + '</p></div>';
+  h += '<h3 class="lab-sub">4. Sax fingerings</h3><div class="card"><p class="hint">These are standard sax fingerings. Lit keys are the ones you touch. Your left thumb picks the octave. The EWI has extra keys that aren\'t drawn here, so keep your fingers off them for now.</p><div class="chips ewi-chips">' + Object.keys(EF).map(k => '<button class="chip" data-efing="' + k + '">' + k + '</button>').join("") + '</div><div id="ewiFing" class="ewi-drill" aria-live="polite"></div></div>';
+  h += '<div class="card"><h2>Note trainer</h2><div class="row">' + Object.entries(EDRILLS).map(([k, d]) => '<button class="btn" data-edrill="' + k + '">' + d.n + '</button>').join("") + '</div><div id="ewiDrill" class="ewi-gap"></div></div>';
+  h += '<h3 class="lab-sub">5. SWAM</h3><div class="card"><h2>Install it</h2>' + ol(SWAM_INSTALL) + '</div><div class="card"><h2>Connect it to the EWI in Live</h2>' + ol(SWAM_LIVE) + '</div><div class="card"><h2>Settings worth touching</h2>' + dl(SWAM_KNOBS) + '</div>';
+  h += '<h3 class="lab-sub">6. Record a part in Live</h3><div class="card">' + ol(EWI_RECORD) + '</div>';
+  h += '<h3 class="lab-sub">7. Four-week plan</h3><p class="lab-intro">About 15 minutes a day, alongside your normal week. Move on when the goal feels easy.</p>';
+  EWI_WEEKS.forEach((w, i) => { h += '<div class="card"><h2>' + esc(w.t) + '</h2><p class="hint">' + esc(w.g) + '</p><ul class="lab-steps">' + w.s.concat("**Assignment:** " + w.a).map((t, j) => '<li><label><input type="checkbox" data-estep="' + i + '-' + j + '"' + (S.ewi[i + "-" + j] ? " checked" : "") + '> <span>' + fmtH(t) + '</span></label></li>').join("") + '</ul></div>'; });
+  h += '<h3 class="lab-sub">8. Fix a problem</h3><div class="card">' + lkTable(EWI_FIX, ["Problem", "Try this"]) + '</div></div>';
+  $("view-ewi").innerHTML = h;
+  ewiFingShow(); ewiDrillShow();
+  if (ewi.inp) ewiStatus("Connected to " + ewi.inp.name + ".");
+}
+const EWI_SL = { ewKd:["kd",4], ewBg:["bg",0], ewBv:["bv",2] };
+document.addEventListener("click", e => {
+  const t = e.target.closest("#view-ewi button"); if (!t) return;
+  if (t.id === "ewiConn") ewiConnect();
+  else if (t.id === "ewiDis") ewiDisconnect();
+  else if (t.dataset.efm) { if (ewiSet(2, 1, Number(t.dataset.efm))) ewiStatus((t.dataset.efm === "1" ? "Sent sax fingering." : "Sent EWI fingering.") + " Check it: touch B, A and G and blow. You should see a G."); }
+  else if (t.dataset.efing) { ewi.sel = t.dataset.efing; ewiFingShow(); }
+  else if (t.dataset.edrill) { ewi.drill = { id:t.dataset.edrill, i:0, miss:0 }; ewiDrillShow(); if (!ewi.inp) toast("Connect your EWI to play along."); }
+  else if (t.id === "ewiFactory" && ewi.out) {
+    ewiSet(0,4,7); ewiSet(0,0,64); ewiSet(0,2,64); S.ewi.cfg = { kd:7, bg:64, bv:64 }; save();
+    [["ewKd",7],["ewBg",64],["ewBv",64]].forEach(([i, v]) => { $(i).value = v; $(i + "V").textContent = v; }); ewiStatus("Sent the factory values for all three sliders. Fingering is unchanged.");
+  } else if (t.id === "ewiFactory") ewiStatus("Connect the EWI first.", true);
+});
+document.addEventListener("input", e => { const k = EWI_SL[e.target.id]; if (k) $(e.target.id + "V").textContent = e.target.value; });
+document.addEventListener("change", e => {
+  const k = EWI_SL[e.target.id];
+  if (k) { if (ewiSet(0, k[1], Number(e.target.value))) { S.ewi.cfg[k[0]] = Number(e.target.value); save(); ewiStatus("Sent."); } else { e.target.value = S.ewi.cfg[k[0]]; $(e.target.id + "V").textContent = e.target.value; } return; }
+  if (e.target.id === "ewiSound") { ewiLevel(ewi.breath || 0); return; }
+  const i = e.target.dataset && e.target.dataset.estep; if (i === undefined) return;
+  S.ewi = S.ewi || {}; S.ewi[i] = e.target.checked; save();
 });
 
 /* ---------- Launchkey 37 MK4 basics ---------- */

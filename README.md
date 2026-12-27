@@ -14,6 +14,7 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 
 - **Launchkey**: Launchkey 37 MK4 basics. Setup in Live, what every control does, Shift shortcuts, encoder and pad modes, transport buttons, Scale/Chord/Arp features, everyday workflows and practice drills
 - **Winds**: make sax, flute and trumpet parts sound real on a keyboard or in the piano roll. Stiff vs expressive demos, MIDI with expression, mod wheel and pitch bend, eight rules, setup in Live, instrument cards and a practice checklist
+- **EWI + SWAM**: Akai EWI USB setup over Web MIDI (sax fingering, key delay, breath and bite), live meters, a sax fingering chart, a note trainer, SWAM install and mapping in Live, a four-week plan and fixes. The setting messages follow the open-source [ewi-usb-config-cli](https://github.com/SpotlightKid/ewi-usb-config-cli)
 - **Bonus**: a Standard-edition test drive. Nine devices to try on your own loop, a rating for each, and a verdict on whether upgrading is worth it
 
 ## No keyboard yet?
