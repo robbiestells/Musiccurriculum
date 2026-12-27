@@ -5,6 +5,7 @@ A 12-week course tracker for composing lofi and video game music in Ableton Live
 - **This week**: tick off lessons, submit the week's assignment, write notes, jump to any week
 - **Curriculum**: all 3 phases at a glance with progress
 - **Practice**: 15-minute warm-up timer, practice log, weekly goal, 12-week heat map, backup and restore
+- **On the go**: phone practice with no gear. Ear training, theory quizzes, note reading, rhythm tapping, sax fingerings, flashcards, guided listening, an idea notebook, and the course lessons you can do anywhere. Works offline after the first visit (`sw.js`)
 - **Keyboard**: on-screen 37-key keyboard that shows scales and chords, plus live Launchkey input over Web MIDI (Chrome or Edge)
 
 - **Lofi lab**: song structure, finding sounds and effects in Live Intro, seven playable chord progressions with sample melodies (download as .mid), three song recipes and a build checklist

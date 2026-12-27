@@ -147,6 +147,21 @@ kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;bo
 .bonus-note{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text)}
 .card a{color:var(--lamp)}
 
+/* On the go */
+.aw-q{font-size:1.25rem;font-weight:700;margin:6px 0 14px}
+.aw-opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:16px 0}
+.aw-opts .btn{min-height:52px;white-space:pre-wrap}.aw-opts.seven{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.aw-ok{background:var(--sage)!important;color:var(--bg)}.aw-no{background:var(--rose)!important;color:var(--bg)}
+.aw-staff{width:100%;max-width:300px;display:block}.aw-line{stroke:var(--text);stroke-width:1.4}
+.aw-fing{width:170px;height:auto;order:2}.aw-fing g{cursor:pointer}
+.aw-card{min-height:130px;background:var(--surface-2);border-radius:14px;padding:18px;margin-bottom:14px}.aw-back{color:var(--lamp);font-size:1.15rem;margin:0}
+.aw-tap{width:100%;min-height:130px;margin:16px 0;border-radius:18px;border:2px solid var(--lamp);background:var(--surface-2);font-weight:700;font-size:1.2rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.aw-tap:active{background:var(--lamp);color:var(--bg)}
+.aw-grid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin-top:16px}.aw-grid i{height:26px;border-radius:5px;background:var(--surface-2);font-style:normal;font-size:.75rem;text-align:center;line-height:26px;color:var(--muted)}.aw-grid .on{background:var(--lamp);color:var(--bg)}
+.aw-f{display:block;margin:14px 0;font-weight:700}.aw-f textarea{min-height:0;margin-top:6px;font-weight:400;background:var(--bg)}
+.aw-plan{display:grid;gap:8px;justify-items:start;margin:10px 0 14px}.aw-plan .jump,.lab .jump{margin:0;text-align:left}
+#view-away .chips{margin-bottom:16px}
+
 /* EWI */
 .ewi-body{stroke:var(--line);stroke-width:26;stroke-linecap:round}
 .ewi-on{fill:var(--lamp)}.ewi-off{fill:var(--surface-2);stroke:var(--muted)}
@@ -313,6 +328,7 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
     <button role="tab" data-view="week" aria-selected="true">This week</button>
     <button role="tab" data-view="course" aria-selected="false">Curriculum</button>
     <button role="tab" data-view="practice" aria-selected="false">Practice</button>
+    <button role="tab" data-view="away" aria-selected="false">On the go</button>
     <button role="tab" data-view="lofi" aria-selected="false">Lofi lab</button>
     <button role="tab" data-view="game" aria-selected="false">Game audio</button>
     <button role="tab" data-view="winds" aria-selected="false">Winds</button>
@@ -388,6 +404,8 @@ textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;min-he
       </div>
     </div>
   </section>
+
+  <section class="view" id="view-away" aria-label="On the go" hidden></section>
 
   <section class="view" id="view-lofi" aria-label="Lofi lab" hidden></section>
 
@@ -698,6 +716,7 @@ function showView(name){
   if (name === "game") renderGame();
   if (name === "bonus") renderBonus();
   if (name === "winds") renderWinds();
+  if (name === "away") renderAway();
   if (name === "ewi") renderEwi(); else ewi.drill = null;
   if (name === "lk") renderLk();
   window.scrollTo({ top: 0 });
@@ -3175,6 +3194,224 @@ document.addEventListener("change", e => {
   const i = e.target.dataset && e.target.dataset.estep; if (i === undefined) return;
   S.ewi = S.ewi || {}; S.ewi[i] = e.target.checked; save();
 });
+
+/* ---------- On the go: practice without a computer or instruments ---------- */
+const AWAY_TASKS = { 1:[2], 2:[1], 3:[0,1], 4:[1], 5:[4], 6:[4], 7:[0,1,2,3], 8:[0], 9:[0,1,2,4], 10:[3], 11:[0,1], 12:[0,1] };
+const AWAY_PLANS = [
+  { t:"5 minutes", s:[["ear","10 ear training questions"],["cards","5 flashcards"]] },
+  { t:"10 minutes", s:[["ear","10 ear training questions"],["theory","10 theory questions"],["finger","5 sax fingerings"]] },
+  { t:"20 minutes", s:[["read","10 note reading questions"],["ear","15 ear training questions"],["rhythm","3 rhythm rounds"],["listen","Break down one track"]] }
+];
+const AWAY_MODES = [["ear","Ear training"],["theory","Theory quiz"],["read","Note reading"],["rhythm","Rhythm tap"],["finger","Sax fingerings"],["cards","Flashcards"],["listen","Listening"],["ideas","Idea notebook"]];
+const AWAY_EAR = { mm:"Major or minor", sev:"7th chords", int:"Intervals", dir:"Melody shape" };
+const AWAY_THEORY = { scales:"Scales", chords:"Chords", rhythm:"Rhythm", mix:"Sound and mixing", game:"Game music" };
+const AWAY_IV = [[2,"Major 2nd","the first two notes of a major scale"],[3,"Minor 3rd","the bottom of a minor chord"],[4,"Major 3rd","the bottom of a major chord"],[5,"Perfect 4th","open and strong, like a fanfare"],[7,"Perfect 5th","the outside of a major or minor chord"],[9,"Major 6th","warm and wide"],[12,"Octave","the same note, higher"]];
+const AWAY_BANK = {
+  rhythm:[
+    ["In 4/4, how many 8th notes fit in one bar?",["8","4","16","6"],"There are 4 beats, and each beat holds two 8th notes."],
+    ["In 4/4, how many 16th notes fit in one beat?",["4","2","8","16"],"Count them as 1 e and a."],
+    ["In a basic backbeat, where does the snare go?",["Beats 2 and 4","Beats 1 and 3","Beat 1 only","Every beat"],"The kick takes 1 and 3, and the snare answers on 2 and 4."],
+    ["In a half-time beat, where does the snare usually land?",["Beat 3","Beats 2 and 4","Beat 1","Beat 4"],"One snare per bar makes the same tempo feel half as fast."],
+    ["What does swing do to a straight 8th or 16th pattern?",["Delays every second note","Speeds up the tempo","Makes every note louder","Removes the off-beats"],"The late off-beats give lofi drums their lazy feel."],
+    ["At 60 BPM, how long is one beat?",["1 second","Half a second","2 seconds","4 seconds"],"BPM means beats per minute, so 60 BPM is one beat each second."],
+    ["At 80 BPM in 4/4, how long are 4 bars?",["12 seconds","8 seconds","16 seconds","20 seconds"],"4 bars is 16 beats. 16 x 60 / 80 = 12 seconds."],
+    ["What does quantizing do?",["Moves notes toward the grid","Changes the key","Adds reverb","Makes notes longer"],"Quantizing by less than 100% keeps some human feel."]
+  ],
+  mix:[
+    ["What does a low-pass filter do?",["Removes high frequencies","Removes low frequencies","Adds echo","Raises the pitch"],"It lets the lows pass. That's how you get a warm, muffled lofi sound."],
+    ["Why cut the lows from chords and pads?",["To leave room for bass and kick","To make them louder","To change their key","To add swing"],"Too many parts in the low end turns muddy."],
+    ["What makes a sound seem further away?",["More reverb and less treble","More volume","A faster attack","Panning it hard left"],"Dry, bright and loud sounds feel close."],
+    ["Which attack setting gives a soft pad?",["Slow","Fast","None","It makes no difference"],"A slow attack fades each note in."],
+    ["What does saturation add?",["Warm, gentle distortion","Silence between notes","A new melody","A slower tempo"],"A little makes clean sounds feel like tape."],
+    ["Why use one reverb on a return track?",["Several tracks can share the same space","It makes the project shorter","It tunes the drums","It removes noise"],"Each track then sends as much or as little as you like."],
+    ["Your track sounds dull after a low-pass. What should you try first?",["Raise the cutoff a little","Double the tempo","Add more bass","Delete the drums"],"A higher cutoff lets more treble back in."]
+  ],
+  game:[
+    ["What is vertical layering?",["Adding or removing parts while the music plays","Jumping to another section","Playing one short cue","Changing the volume of sound effects"],"Example: drums fade in when an enemy appears."],
+    ["What is horizontal re-sequencing?",["Moving between sections of music","Stacking more instruments","Panning left and right","Lowering the quality"],"Example: switching from an explore section to a battle section at the end of a bar."],
+    ["What is a stinger?",["A short one-off musical cue","A long background loop","A type of reverb","A bass sound"],"Example: a quick flourish when you find a secret."],
+    ["Why must layered stems be the same length?",["So they stay in sync","So they are louder","So Unity accepts them","So they share a key"],"They play together from the same start point and loop together."],
+    ["Why avoid MP3 for seamless loops?",["It can add a tiny gap at the ends","It is always too quiet","It can't be stereo","Unity can't open it"],"Export a WAV and let Unity compress it."],
+    ["What is a motif?",["A short idea that stands for something","The loudest instrument","A mixing effect","The end of a song"],"A few notes can stand for a character or place."],
+    ["What helps stop a loop getting tiring?",["Small variations and quieter moments","A louder melody","A shorter loop","More cymbals"],"Busy, catchy melodies wear out fastest."],
+    ["What matters most in rhythm game music?",["A clear, steady pulse","Lots of reverb","A key change","Very long notes"],"The player has to feel exactly where the beat is."]
+  ]
+};
+const AWAY_CARDS = [
+  ["Live: switch between Session and Arrangement view","Tab"],["Live: new MIDI track","Ctrl + Shift + T"],["Live: new audio track","Ctrl + T"],["Live: quantize the selected notes","Ctrl + U"],["Live: duplicate","Ctrl + D"],["Live: turn draw mode on or off","B"],["Live: show or hide automation","A"],["Live: turn on the computer MIDI keyboard","M"],["Live: split a clip","Ctrl + E"],["Live: join clips into one","Ctrl + J"],["Live: group tracks","Ctrl + G"],["Live: export audio","Ctrl + Shift + R"],["Live: undo","Ctrl + Z"],
+  ["What does Capture MIDI do?","It saves what you just played, even if you weren't recording."],["Session view or Arrangement view: which is for jamming with loops?","Session view. Arrangement view is the timeline."],
+  ["Major scale steps","Whole, whole, half, whole, whole, whole, half"],["Major triad, in half steps from the root","0, 4, 7"],["Minor triad, in half steps from the root","0, 3, 7"],["Maj7 chord, in half steps from the root","0, 4, 7, 11"],["Minor 7 chord, in half steps from the root","0, 3, 7, 10"],["ii-V-I in C","Dm7, G7, Cmaj7"],["ii-V-I in F","Gm7, C7, Fmaj7"],["ii-V-I in G","Am7, D7, Gmaj7"],["What makes Dorian different from natural minor?","Its 6th note is a half step higher."],["What is voice leading?","Moving each note of a chord the shortest distance to the next chord."],["A classic borrowed chord in C major","F minor, used in place of F major"],
+  ["SWAM: which CC should Expression use with your EWI USB?","CC 2, which is breath"],["EWI: where does your right thumb rest?","Between the two bend plates, touching the ground plate"],["EWI: how do you recalibrate it?","Hold only the plastic. Hold reset for five seconds until the light flashes quickly, then let go when it stops."],["EWI: you get lots of tiny stray notes. What do you change?","Slow down, move your fingers together, and raise key delay."],["When should vibrato start on a long note?","After about a beat. Start the note straight."],["What is a scoop?","Starting a note slightly flat and sliding up to pitch"],["What is a fall?","Letting the pitch drop as a note ends"],
+  ["Unity: load type for long background music","Streaming"],["Three common adaptive music layers","Calm, active, intense"]
+];
+const AWAY_LISTEN = [
+  ["track","Track and artist, or game"],["bpm","Tempo (use Tap tempo above)"],["drums","Drums: straight or swung? Where is the snare?"],["chords","Mood of the chords: bright, sad, dreamy, tense?"],["inst","Instruments, from most to least noticeable"],["space","What sounds close, and what sounds far away?"],["form","When does something change? Write the times."],["steal","One idea to try in your own track"]
+];
+const AWAY_LISTEN_TIPS = ["First listen: just enjoy it, then write one word for the mood.","Second listen: follow only the bass. Hum it.","Third listen: follow only the drums. Tap the snare.","Fourth listen: write down each moment something is added or taken away.","For game music, notice where it loops and how long that takes."];
+const AWAY_IDEAS = ["Hum a 2-bar question, then a 2-bar answer. Record it as a voice memo.","Pick a place in a game. Write three words for its mood, then choose a tempo and two instruments.","Record one sound around you, such as rain, keys or a door, to use as texture later.","Write four chord names from memory. Check them in Live later.","Plan calm, active and intense layers for a game scene. List what plays in each.","Beatbox a drum pattern into a voice memo. Rebuild it in Live later.","Breathe in for 2 counts, then out slowly and steadily for 8. It's good practice for long EWI notes. Stop if you feel dizzy."];
+const AWAY_RH = {
+  q:{ n:"Every beat", s:[0,4,8,12] }, bb:{ n:"Backbeat (2 and 4)", s:[4,12] }, e:{ n:"8th notes", s:[0,2,4,6,8,10,12,14] }, off:{ n:"Off-beats", s:[2,6,10,14] }, lofi:{ n:"Lofi kick", s:[0,6,8] }
+};
+let aw = { mode:"ear", ear:"mm", th:"scales", q:null, fing:null, pick:new Set(), card:null, taps:[], rh:null, last:"" };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function awState(){ S.away = S.away || {}; ["score","cards","listen"].forEach(k => S.away[k] = S.away[k] || {}); return S.away; }
+function awScore(k, ok){ const s = awState().score, v = s[k] = s[k] || [0,0]; v[1]++; if (ok) v[0]++; save(); }
+/* roots limited to chords and scales that spell correctly with this app's note names */
+const AW_ROOTS = { maj:[0,2,3,5,7,9,10], min:[0,2,4,5,7,9], maj7:[0,2,3,5,7,10], m7:[0,2,4,5,7,9], dom7:[0,2,5,7,9,10], maj9:[0,3,5,7,10], m9:[0,2,4,5,7,9] };
+const AW_SROOTS = { major:[0,2,3,5,7,10], minor:[9,4,2,7,0], dorian:[2,7,0,9,4], majpent:[0,5,7,2,10], minpent:[9,4,2,7,0] };
+const awSpell = (r, iv) => iv.map(i => PCN[(r + i) % 12]).join("  ");
+function awEarQ(){
+  const root = 55 + Math.floor(Math.random() * 10), k = aw.ear;
+  if (k === "int") {
+    const x = rnd(AWAY_IV), w = shuf(AWAY_IV.filter(y => y !== x)).slice(0, 3);
+    return { q:"How far apart are these two notes?", a:x[1], o:shuf([x, ...w]).map(y => y[1]), why:x[1] + ": " + x[2] + ".", play:() => { playNote(root, 0, 0.9); playNote(root + x[0], 0.7, 1.2); } };
+  }
+  if (k === "dir") {
+    const P = { "Goes up":[0,2,4,7], "Goes down":[7,4,2,0], "Up then down":[0,4,7,2], "Down then up":[7,2,0,5] }, a = rnd(Object.keys(P));
+    return { q:"What shape does this melody make?", a, o:Object.keys(P), why:"Try humming it back before you go on.", play:() => P[a].forEach((n, i) => playNote(root + n, i * 0.45, 0.7)) };
+  }
+  const T = k === "mm" ? ["maj","min"] : ["maj7","m7","dom7"], t = rnd(T);
+  const W = { maj:"Major sounds bright and settled.", min:"Minor sounds darker and sadder.", maj7:"Maj7 sounds dreamy and soft.", m7:"Minor 7 sounds mellow and a little sad.", dom7:"Dominant 7 sounds restless, like it wants to move on." };
+  return { q:"Which chord is this?", a:CHORDS[t].name, o:T.map(x => CHORDS[x].name), why:W[t], play:() => { CHORDS[t].iv.forEach((n, i) => { playNote(root + n, i * 0.28, 0.7, 0.7); playNote(root + n, CHORDS[t].iv.length * 0.28 + 0.35, 1.8, 0.6); }); } };
+}
+function awTheoryQ(){
+  const k = aw.th;
+  if (AWAY_BANK[k]) { let x; do x = rnd(AWAY_BANK[k]); while (x[0] === aw.last); return { q:x[0], a:x[1][0], o:shuf(x[1]), why:x[2] }; }
+  const sc = k === "scales", D = sc ? SCALES : CHORDS, R = sc ? AW_SROOTS : AW_ROOTS;
+  const keys = Object.keys(R).filter(x => D[x]), t = rnd(keys), r = rnd(R[t]), iv = D[t].iv;
+  const nm = (rr, tt) => PCN[rr] + (sc ? " " + SCALES[tt].name.replace(/ scale$/, "") : CHORDS[tt].sym), name = nm(r, t), sp = awSpell(r, iv);
+  const opts = new Set([sp]), kind = Math.random() < 0.5;
+  if (kind) {
+    let g = 0; while (opts.size < 4 && g++ < 200) { const t2 = rnd(keys.filter(x => D[x].iv.length === iv.length)), r2 = Math.random() < 0.7 ? r : rnd(R[t2]); const o2 = awSpell(r2, D[t2].iv), key = x => x.split("  ").sort().join(); if (R[t2].includes(r2) && ![...opts].some(x => key(x) === key(o2))) opts.add(o2); }
+    return { q:"Which notes are in " + name + "?", a:sp, o:shuf([...opts]), why:name + " is " + sp + ".", play:() => iv.forEach((n, i) => playNote(60 + r + n, sc ? i * 0.3 : 0, sc ? 0.6 : 1.8, 0.6)) };
+  }
+  const i = 1 + Math.floor(Math.random() * (iv.length - 1)), a = PCN[(r + iv[i]) % 12], n = sc ? ["1st","2nd","3rd","4th","5th","6th","7th"][i] : ["root","3rd","5th","7th","9th"][i];
+  return { q:"What is the " + n + (sc ? " note" : "") + " of " + name + "?", a, o:shuf([a, ...shuf(PCN.filter(x => x !== a)).slice(0, 3)]), why:name + " is " + sp + "." };
+}
+function awStaff(step, bass){
+  const y = 90 - step * 6; let s = "";
+  for (let i = 0; i < 5; i++) s += '<line x1="20" x2="220" y1="' + (42 + i * 12) + '" y2="' + (42 + i * 12) + '" class="aw-line"/>';
+  for (let l = 102; l <= y; l += 12) s += '<line x1="125" x2="159" y1="' + l + '" y2="' + l + '" class="aw-line"/>';
+  for (let l = 30; l >= y; l -= 12) s += '<line x1="125" x2="159" y1="' + l + '" y2="' + l + '" class="aw-line"/>';
+  return '<svg viewBox="0 0 240 132" class="aw-staff" role="img" aria-label="A note on the ' + (bass ? "bass" : "treble") + ' staff">' + s + vT(24, 20, bass ? "Bass clef" : "Treble clef", "vt") + '<ellipse cx="142" cy="' + y + '" rx="9" ry="6.5" class="ewi-on"/></svg>';
+}
+function awReadQ(){
+  const bass = Math.random() < 0.35, L = ["C","D","E","F","G","A","B"], P = [0,2,4,5,7,9,11], st = Math.floor(Math.random() * 13) - 2;
+  /* step 0 is the bottom line: E4 in treble, G2 in bass */
+  const idx = (bass ? 4 + 14 : 2 + 28) + st, a = L[idx % 7], m = 12 * (Math.floor(idx / 7) + 1) + P[idx % 7];
+  const midi = m;
+  return { q:"Which note is this?", svg:awStaff(st, bass), a, o:L, why:a + (bass ? ". Bass clef lines from the bottom: G B D F A." : ". Treble clef lines from the bottom: E G B D F."), play:() => playNote(midi, 0, 1.2), quiet:true };
+}
+function awNew(auto){
+  let n = 0; do aw.q = aw.mode === "ear" ? awEarQ() : aw.mode === "read" ? awReadQ() : awTheoryQ(); while (aw.mode !== "ear" && (aw.q.svg || aw.q.q) === aw.last && n++ < 5);
+  aw.last = aw.q.svg || aw.q.q; aw.q.done = false; awQuiz(); if (auto && aw.mode === "ear") aw.q.play();
+}
+function awQuiz(){
+  const q = aw.q, key = aw.mode + (aw.mode === "ear" ? "-" + aw.ear : aw.mode === "theory" ? "-" + aw.th : ""), v = awState().score[key] || [0,0];
+  $("awQ").innerHTML = (q.svg || "") + '<p class="aw-q">' + esc(q.q) + '</p>' + (aw.mode === "ear" ? '<button class="btn primary" data-aw="play">Play sound</button>' : "")
+    + '<div class="aw-opts' + (q.o.length === 7 ? " seven" : "") + '">' + q.o.map((o, i) => '<button class="btn" data-awopt="' + i + '">' + esc(o) + '</button>').join("") + '</div><div id="awFb" aria-live="polite"></div><p class="hint">All-time score: ' + v[0] + ' of ' + v[1] + '</p>';
+}
+function awAnswer(i){
+  const q = aw.q; if (!q || q.done) return; q.done = true; const ok = q.o[i] === q.a;
+  awScore(aw.mode + (aw.mode === "ear" ? "-" + aw.ear : aw.mode === "theory" ? "-" + aw.th : ""), ok);
+  document.querySelectorAll("[data-awopt]").forEach((b, j) => { b.disabled = true; if (q.o[j] === q.a) b.classList.add("aw-ok"); else if (j === i) b.classList.add("aw-no"); });
+  $("awFb").innerHTML = '<p><b>' + (ok ? "Right." : "Not quite. It's " + esc(q.a) + ".") + '</b> ' + esc(q.why) + '</p><div class="row">' + (q.play ? '<button class="btn" data-aw="play">Hear it</button>' : "") + '<button class="btn primary" data-aw="next">Next</button></div>';
+}
+function awFing(newQ){
+  if (newQ || !aw.fing) { let n; do n = rnd(Object.keys(EF)); while (n === aw.fing); aw.fing = n; aw.pick = new Set(); aw.fdone = false; }
+  let s = '<line x1="70" y1="20" x2="70" y2="340" class="ewi-body"/>';
+  EK.forEach(k => { const o = aw.pick.has(k[0]); s += '<g data-awkey="' + k[0] + '" role="button" tabindex="0" aria-pressed="' + o + '" aria-label="' + esc(k[0] + " key, " + k[1]) + '"><circle cx="' + k[2] + '" cy="' + k[3] + '" r="' + (k[4] + 6) + '" fill="transparent"/><circle cx="' + k[2] + '" cy="' + k[3] + '" r="' + k[4] + '" class="' + (o ? "ewi-on" : "ewi-off") + '"/>' + vT(k[2] + (k[2] > 80 ? 16 : -20), k[3] + 4, k[0], o ? "c-t" : "vt", k[2] > 80 ? "" : "end") + '</g>'; });
+  const v = awState().score.finger || [0,0];
+  $("awQ").innerHTML = '<div class="ewi-drill"><svg viewBox="0 0 160 350" class="aw-fing">' + s + '</svg><div><p class="hint">Tap the keys you would touch for</p><p class="ewi-big">' + esc(aw.fing) + '</p><div class="row"><button class="btn primary" data-aw="' + (aw.fdone ? "fnext" : "fcheck") + '">' + (aw.fdone ? "Next" : "Check") + '</button></div><div id="awFb" aria-live="polite">' + (aw.fmsg && aw.fdone ? '<p>' + aw.fmsg + '</p>' : "") + '</div><p class="hint">All-time score: ' + v[0] + ' of ' + v[1] + '</p></div></div><p class="hint">Then hold a pen like a sax and move your real fingers to the same note.</p>';
+}
+function awCheckF(){
+  const a = EF[aw.fing], ok = a.length === aw.pick.size && a.every(k => aw.pick.has(k)); awScore("finger", ok); aw.fdone = true;
+  aw.fmsg = '<b>' + (ok ? "Right." : "Not quite.") + '</b> ' + (a.length ? "Touch " + a.join(", ") + "." : "Touch no keys."); aw.pick = new Set(a); awFing();
+}
+function awCard(newC){
+  const B = awState().cards;
+  if (newC || aw.card === null) { const w = []; AWAY_CARDS.forEach((c, i) => { if (i !== aw.card) for (let n = 0; n < [8,4,2,1][B[c[0]] || 0]; n++) w.push(i); }); aw.card = rnd(w); aw.flip = false; }
+  const c = AWAY_CARDS[aw.card], known = AWAY_CARDS.filter(x => (B[x[0]] || 0) >= 3).length;
+  $("awQ").innerHTML = '<div class="aw-card"><p class="aw-q">' + esc(c[0]) + '</p>' + (aw.flip ? '<p class="aw-back">' + esc(c[1]) + '</p>' : "") + '</div><div class="row">' + (aw.flip ? '<button class="btn" data-aw="cno">Again</button><button class="btn primary" data-aw="cyes">I knew it</button>' : '<button class="btn primary" data-aw="flip">Show answer</button>') + '</div><p class="hint">' + known + ' of ' + AWAY_CARDS.length + ' learned. A card counts as learned after you know it three times. Learned cards come up less often.</p>';
+}
+function awRhythm(){
+  $("awQ").innerHTML = '<p>Pick a pattern. After four count-in clicks, tap it for four bars at 75 BPM. The clicks keep going on every beat.</p><div class="row">' + Object.entries(AWAY_RH).map(([k, r]) => '<button class="btn" data-awrh="' + k + '">' + r.n + '</button>').join("") + '</div><div id="awGrid"></div><button class="aw-tap" id="awTap">Tap here</button><div id="awFb" aria-live="polite"></div><p class="hint">Use the phone speaker or wired headphones. Bluetooth adds a delay.</p>';
+}
+function awRhStart(k){
+  const a = audioCtx(); if (!a) return; if (aw.rh) aw.rh.stop();
+  const r = AWAY_RH[k], beat = 60 / 75, t0 = a.currentTime + 0.25, st = t0 + 4 * beat, nodes = [];
+  $("awGrid").innerHTML = '<div class="aw-grid" role="img" aria-label="Pattern: ' + r.n + '">' + Array.from({ length:16 }, (_, i) => '<i class="' + (r.s.includes(i) ? "on" : "") + '">' + (i % 4 === 0 ? i / 4 + 1 : "") + '</i>').join("") + '</div>';
+  $("awFb").innerHTML = '<p>Listen for four clicks, then tap.</p>';
+  for (let i = 0; i < 20; i++) { const o = a.createOscillator(), g = a.createGain(), t = t0 + i * beat; o.frequency.value = i % 4 === 0 ? 1400 : 950; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); o.connect(g); g.connect(directOut); o.start(t); o.stop(t + 0.06); nodes.push(o); }
+  const exp = []; for (let b = 0; b < 4; b++) r.s.forEach(x => exp.push(st + (b * 16 + x) * beat / 4));
+  const stop = () => { clearTimeout(tm); nodes.forEach(n => { try { n.stop(); } catch (e) {} }); activeStops.delete(stop); aw.rh = null; };
+  const tm = setTimeout(() => { const taps = aw.rh.taps; stop(); awRhScore(exp, taps); }, (4.25 + 20 * beat + 0.25 - 4) * 1000);
+  activeStops.add(stop); aw.rh = { taps:[], stop };
+}
+function awRhScore(exp, taps){
+  const used = new Set(), off = [];
+  exp.forEach(x => { let bi = -1, bd = 0.2; taps.forEach((t, i) => { const d = Math.abs(t - x); if (!used.has(i) && d < bd) { bd = d; bi = i; } }); if (bi >= 0) { used.add(bi); off.push(taps[bi] - x); } });
+  const miss = exp.length - off.length, extra = taps.length - used.size, el = $("awFb"); if (!el) return;
+  if (off.length < exp.length / 2) { awScore("rhythm", false); el.innerHTML = '<p><b>You hit ' + off.length + ' of ' + exp.length + '.</b> Say the count out loud first (1 and 2 and 3 and 4 and), then try again.</p>'; return; }
+  const med = off.slice().sort((p, q) => p - q)[Math.floor(off.length / 2)], sp = Math.round(off.reduce((s, o) => s + Math.abs(o - med), 0) / off.length * 1000), good = sp <= 35 && miss <= 1 && extra <= 1;
+  awScore("rhythm", good);
+  el.innerHTML = '<p><b>You hit ' + off.length + ' of ' + exp.length + (extra ? ", with " + extra + " extra" : "") + '.</b> Your taps varied by about ' + sp + ' ms. ' + (sp <= 20 ? "That's very steady." : sp <= 35 ? "That's solid." : "Aim for under 35 ms. Nod your head to the click.") + '</p>';
+}
+function awListen(){
+  const L = awState().listen;
+  $("awQ").innerHTML = '<div class="row"><button class="btn primary" data-aw="tempo">Tap tempo</button><b class="ewi-note" id="awBpm">- BPM</b></div><p class="hint">Play a song on another app or speaker and tap along for at least 8 beats.</p><ol class="hsteps">' + AWAY_LISTEN_TIPS.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' + AWAY_LISTEN.map(([k, l]) => '<label class="aw-f">' + esc(l) + '<textarea rows="2" data-awl="' + k + '">' + esc(L[k] || "") + '</textarea></label>').join("") + '<div class="row"><button class="btn primary" data-aw="lsave">Save to notebook and start another</button></div><p class="hint">Three of these make up the week 9 assignment.</p>';
+}
+function awIdeas(){
+  $("awQ").innerHTML = '<p><b>Try this:</b> <span id="awIdea">' + esc(rnd(AWAY_IDEAS)) + '</span></p><div class="row"><button class="btn" data-aw="idea">Another idea</button><button class="btn" data-aw="copy">Copy notebook</button></div><label class="aw-f">Notebook<textarea rows="10" id="awNote" placeholder="Chords, moods, sounds to sample, track titles">' + esc(awState().note || "") + '</textarea></label><p class="hint">Saved in this browser as you type. Use Copy notebook to send it to yourself.</p>';
+}
+function awShow(){
+  if (aw.rh) aw.rh.stop();
+  document.querySelectorAll("[data-awmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.awmode === aw.mode));
+  const sub = aw.mode === "ear" ? AWAY_EAR : aw.mode === "theory" ? AWAY_THEORY : null, cur = aw.mode === "ear" ? aw.ear : aw.th;
+  $("awSub").innerHTML = sub ? '<div class="chips">' + Object.entries(sub).map(([k, n]) => '<button class="chip" data-awsub="' + k + '" aria-pressed="' + (k === cur) + '">' + n + '</button>').join("") + '</div>' : "";
+  ({ rhythm:awRhythm, finger:() => awFing(true), cards:() => awCard(true), listen:awListen, ideas:awIdeas }[aw.mode] || (() => awNew(false)))();
+}
+function renderAway(){
+  awState();
+  let h = '<div class="lab"><h2 class="lab-h">On the go</h2><p class="goal">Everything here works on your phone, with no computer, keyboard or EWI. Learn the theory and train your ear here, and save your desk time for playing.</p>';
+  h += '<h3 class="lab-sub">How long have you got?</h3><div class="sound-grid">' + AWAY_PLANS.map((p, i) => '<div class="card"><h4>' + p.t + '</h4><div class="aw-plan">' + p.s.map(s => '<button class="jump" data-awgo="' + s[0] + '">' + s[1] + '</button>').join("") + '</div><button class="btn" data-awlog="' + [5,10,20][i] + '">Log ' + p.t + '</button></div>').join("") + '</div>';
+  h += '<h3 class="lab-sub" id="awTop">Practice</h3><div class="chips">' + AWAY_MODES.map(([k, n]) => '<button class="chip" data-awmode="' + k + '">' + n + '</button>').join("") + '</div><div class="card"><div id="awSub"></div><div id="awQ"></div></div><p class="hint">No sound? On an iPhone, turn off silent mode.</p>';
+  h += '<h3 class="lab-sub">Course lessons you can do anywhere</h3><p class="lab-intro">These come from your 12 weeks. Ticking one here ticks it in the course too. Open the week for the full lesson.</p>';
+  Object.entries(AWAY_TASKS).forEach(([w, ix]) => { h += '<div class="card"><h2>Week ' + w + ': ' + esc(WEEKS[w - 1].title) + '</h2><ul class="lab-steps">' + ix.map(i => { const t = WEEKS[w - 1].tasks[i]; return '<li><label><input type="checkbox" data-awtask="' + taskId(Number(w), i) + '"' + (S.done[taskId(Number(w), i)] ? " checked" : "") + '> <span><b>' + esc(t[0]) + '</b><br>' + esc(t[1]) + '</span></label></li>'; }).join("") + '</ul><button class="jump" data-awweek="' + w + '">Open week ' + w + '</button></div>'; });
+  h += '<div class="card"><h2>Using your phone and computer</h2><p>Progress is saved separately in each browser. Ticks and scores on your phone won\'t appear on your computer by themselves. Export backup on the Practice tab moves everything, but importing it <b>replaces</b> what\'s on the other device.</p><p>After you have opened this page once online, it also works offline.</p></div></div>';
+  $("view-away").innerHTML = h; awShow();
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("#view-away button, #view-away [data-awkey]"); if (!t) return; const d = t.dataset;
+  if (d.awmode || d.awgo) { aw.mode = d.awmode || d.awgo; awShow(); if (d.awgo) $("awTop").scrollIntoView(); }
+  else if (d.awsub) { if (aw.mode === "ear") aw.ear = d.awsub; else aw.th = d.awsub; awShow(); }
+  else if (d.awopt) awAnswer(Number(d.awopt));
+  else if (d.awkey) { if (!aw.fdone) { aw.pick.has(d.awkey) ? aw.pick.delete(d.awkey) : aw.pick.add(d.awkey); awFing(); } }
+  else if (d.awrh) awRhStart(d.awrh);
+  else if (d.awlog) { S.log[todayKey()] = (S.log[todayKey()] || 0) + Number(d.awlog); save(); renderHeader(); toast("Added " + d.awlog + " minutes to today."); }
+  else if (d.awweek) { viewWeek = Number(d.awweek); showView("week"); }
+  else if (d.aw === "play") aw.q.play();
+  else if (d.aw === "next") awNew(true);
+  else if (d.aw === "fcheck") awCheckF();
+  else if (d.aw === "fnext") awFing(true);
+  else if (d.aw === "flip") { aw.flip = true; awCard(); }
+  else if (d.aw === "cyes" || d.aw === "cno") { const B = awState().cards, k = AWAY_CARDS[aw.card][0]; B[k] = d.aw === "cyes" ? Math.min(3, (B[k] || 0) + 1) : 0; save(); awCard(true); }
+  else if (d.aw === "tempo") { const n = performance.now(); if (aw.taps.length && n - aw.taps.at(-1) > 2500) aw.taps = []; aw.taps.push(n); aw.taps = aw.taps.slice(-17); if (aw.taps.length > 3) $("awBpm").textContent = Math.round(60000 * (aw.taps.length - 1) / (n - aw.taps[0])) + " BPM"; }
+  else if (d.aw === "lsave") { const A = awState(), txt = AWAY_LISTEN.filter(([k]) => A.listen[k]).map(([k, l]) => l.replace(/ \(.*/, "") + ": " + A.listen[k]).join("\n"); if (!txt) { toast("Write something first."); return; } A.note = (A.note ? A.note + "\n\n" : "") + "LISTENING " + todayKey() + "\n" + txt; A.listen = {}; save(); awListen(); toast("Saved to your notebook."); }
+  else if (d.aw === "idea") { let x; do x = rnd(AWAY_IDEAS); while (x === $("awIdea").textContent); $("awIdea").textContent = x; }
+  else if (d.aw === "copy") { const x = $("awNote").value; (navigator.clipboard ? navigator.clipboard.writeText(x) : Promise.reject()).then(() => toast("Copied."), () => { $("awNote").select(); toast("Select and copy the text."); }); }
+});
+document.addEventListener("pointerdown", e => { if (e.target.id !== "awTap") return; e.preventDefault(); if (aw.rh) aw.rh.taps.push(ac.currentTime); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const k = e.target.closest && e.target.closest("[data-awkey]");
+  if (k) { e.preventDefault(); const n = k.dataset.awkey; k.dispatchEvent(new MouseEvent("click", { bubbles:true })); const f = document.querySelector('[data-awkey="' + n + '"]'); if (f) f.focus(); }
+  else if (e.target.id === "awTap" && !e.repeat) { e.preventDefault(); if (aw.rh) aw.rh.taps.push(ac.currentTime); }
+});
+document.addEventListener("input", e => { if (e.target.id === "awNote") { awState().note = e.target.value; save(); } else if (e.target.dataset && e.target.dataset.awl) { awState().listen[e.target.dataset.awl] = e.target.value; save(); } });
+document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.awtask; if (!k) return; if (e.target.checked) S.done[k] = true; else delete S.done[k]; save(); renderHeader(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- Launchkey 37 MK4 basics ---------- */
 const LK_SETUP = [
