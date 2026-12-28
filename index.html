@@ -168,6 +168,7 @@ kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;bo
 .ewi-fing{width:150px;height:auto;display:block}
 .ewi-drill{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 .ewi-big{font:800 2.4rem/1.1 "Bricolage Grotesque",sans-serif;margin:4px 0 8px}
+.ewi-map{overflow-x:auto;margin-top:12px}.ewi-map table{border-collapse:collapse}.ewi-map th,.ewi-map td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:center}.ewi-map th{text-align:left;color:var(--muted);font-weight:400;white-space:nowrap}
 .ewi-gap{margin-top:16px}.ewi-chips{margin-bottom:16px}
 .chip[aria-pressed="true"]{background:var(--lamp);color:var(--bg);font-weight:700}
 .ewi-note{font-size:1.4rem;color:var(--lamp)}
@@ -3153,6 +3154,30 @@ function ewiFingShow(){
   $("ewiFing").innerHTML = ewiFinger(ewi.sel) + '<div><p class="ewi-big">' + esc(ewi.sel) + '</p><p>' + (on.length ? "Touch " + on.map(k => esc(k)).join(", ") + "." : "Touch no keys. Keep both thumbs in place.") + '</p></div>';
   document.querySelectorAll("[data-efing]").forEach(b => b.setAttribute("aria-pressed", b.dataset.efing === ewi.sel));
 }
+const EWI_KEYSET = [
+  "In Live's browser, open **MIDI Effects** and drag **Pitch** onto your sax track, to the left of SWAM.",
+  "In Pitch's title bar, turn **Use Current Scale** off. If it's on, the knob may count scale steps instead of semitones, and the numbers here won't match.",
+  "Pick your key below and set the **Pitch** knob to the number shown.",
+  "To change key by hand, press `Ctrl+M`, click the Pitch knob, turn a Launchkey encoder, then press `Ctrl+M` again."
+];
+const EWI_KEYTIPS = [
+  { t:"Change in a rest", d:"Turn the knob between phrases. A note you are holding won't switch cleanly." },
+  { t:"What you see in the clip", d:"The clip shows the notes you fingered, because Pitch changes them afterwards. If you turn the knob later, the recorded part changes key too." },
+  { t:"Silent notes", d:"The new key may push low or high notes outside that sax's range. Change octave with your left thumb." },
+  { t:"What it can't do", d:"Notes outside the key, such as blues notes and borrowed chords, still need their own fingerings. Learn F and G major next. Each changes only one note from C." }
+];
+let ewiKey = { r:7, m:"major" };
+/* semitones from C major fingering to the chosen key, kept between -5 and +6 */
+function ewiShift(k){ const x = (k.r + (k.m === "minor" ? 3 : 0)) % 12; return x > 6 ? x - 12 : x; }
+function ewiKeyShow(){
+  const el = $("ewiKeyOut"); if (!el) return;
+  const n = ewiShift(ewiKey), iv = [0,2,4,5,7,9,11], at = ewiKey.m === "minor" ? 5 : 0, order = iv.map((_, i) => iv[(i + at) % 7]);
+  el.innerHTML = '<p class="hint">Set Pitch to</p><p class="ewi-big">' + (n > 0 ? "+" : "") + n + '</p><p>Finger <b>C major</b> and treat <b>' + (at ? "A" : "C") + '</b> as home. You will hear <b>' + esc(PCN[ewiKey.r] + " " + ewiKey.m) + '</b>.</p>'
+    + '<div class="ewi-map"><table><tr><th scope="row">You finger</th>' + order.map(x => '<td>' + PCN[x] + '</td>').join("") + '</tr><tr><th scope="row">You hear</th>' + order.map(x => '<td><b>' + PCN[(x + n + 12) % 12] + '</b></td>').join("") + '</tr></table></div>';
+  document.querySelectorAll("[data-ekr]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.ekr) === ewiKey.r));
+  document.querySelectorAll("[data-ekm]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ekm === ewiKey.m));
+}
+function ewiKeyPlay(){ const n = ewiShift(ewiKey), at = ewiKey.m === "minor" ? -3 : 0, iv = at ? SCALES.minor.iv : SCALES.major.iv; iv.concat(12).forEach((x, i) => playNote(60 + n + at + x, i * 0.32, 0.6)); }
 function renderEwi(){
   S.ewi = S.ewi || {}; const c = S.ewi.cfg = Object.assign({ kd:7, bg:64, bv:64 }, S.ewi.cfg);
   const ol = a => '<ol class="hsteps">' + a.map(x => '<li>' + fmtH(x) + '</li>').join("") + '</ol>';
@@ -3172,12 +3197,13 @@ function renderEwi(){
   h += '<h3 class="lab-sub">4. Sax fingerings</h3><div class="card"><p class="hint">These are standard sax fingerings. Lit keys are the ones you touch. Your left thumb picks the octave. The EWI has extra keys that aren\'t drawn here, so keep your fingers off them for now.</p><div class="chips ewi-chips">' + Object.keys(EF).map(k => '<button class="chip" data-efing="' + k + '">' + k + '</button>').join("") + '</div><div id="ewiFing" class="ewi-drill" aria-live="polite"></div></div>';
   h += '<div class="card"><h2>Note trainer</h2><div class="row">' + Object.entries(EDRILLS).map(([k, d]) => '<button class="btn" data-edrill="' + k + '">' + d.n + '</button>').join("") + '</div><div id="ewiDrill" class="ewi-gap"></div></div>';
   h += '<h3 class="lab-sub">5. SWAM</h3><div class="card"><h2>Install it</h2>' + ol(SWAM_INSTALL) + '</div><div class="card"><h2>Connect it to the EWI in Live</h2>' + ol(SWAM_LIVE) + '</div><div class="card"><h2>Settings worth touching</h2>' + dl(SWAM_KNOBS) + '</div>';
+  h += '<div class="card" id="ewiKeyCard"><h2>Play any key with one fingering</h2><p>You can finger C major every time and let Live move it to the key of your track.</p>' + ol(EWI_KEYSET) + '<div class="chips ewi-chips">' + PCN.map((x, i) => '<button class="chip" data-ekr="' + i + '">' + x + '</button>').join("") + '</div><div class="chips ewi-chips"><button class="chip" data-ekm="major">Major</button><button class="chip" data-ekm="minor">Minor</button></div><div id="ewiKeyOut" aria-live="polite"></div><div class="row ewi-gap"><button class="btn" id="ewiKeyPlay">Hear it</button></div>' + dl(EWI_KEYTIPS) + '</div>';
   h += '<h3 class="lab-sub">6. Record a part in Live</h3><div class="card">' + ol(EWI_RECORD) + '</div>';
   h += '<h3 class="lab-sub">7. Four-week plan</h3><p class="lab-intro">About 15 minutes a day, alongside your normal week. Move on when the goal feels easy.</p>';
   EWI_WEEKS.forEach((w, i) => { h += '<div class="card"><h2>' + esc(w.t) + '</h2><p class="hint">' + esc(w.g) + '</p><ul class="lab-steps">' + w.s.concat("**Assignment:** " + w.a).map((t, j) => '<li><label><input type="checkbox" data-estep="' + i + '-' + j + '"' + (S.ewi[i + "-" + j] ? " checked" : "") + '> <span>' + fmtH(t) + '</span></label></li>').join("") + '</ul></div>'; });
   h += '<h3 class="lab-sub">8. Fix a problem</h3><div class="card">' + lkTable(EWI_FIX, ["Problem", "Try this"]) + '</div></div>';
   $("view-ewi").innerHTML = h;
-  ewiFingShow(); ewiDrillShow();
+  ewiFingShow(); ewiDrillShow(); ewiKeyShow();
   if (ewi.inp) ewiStatus("Connected to " + ewi.inp.name + ".");
 }
 const EWI_SL = { ewKd:["kd",4], ewBg:["bg",0], ewBv:["bv",2] };
@@ -3186,6 +3212,9 @@ document.addEventListener("click", e => {
   if (t.id === "ewiConn") ewiConnect();
   else if (t.id === "ewiDis") ewiDisconnect();
   else if (t.dataset.efm) { if (ewiSet(2, 1, Number(t.dataset.efm))) ewiStatus((t.dataset.efm === "1" ? "Sent sax fingering." : "Sent EWI fingering.") + " Check it: touch B, A and G and blow. You should see a G."); }
+  else if (t.dataset.ekr) { ewiKey.r = Number(t.dataset.ekr); ewiKeyShow(); }
+  else if (t.dataset.ekm) { ewiKey.m = t.dataset.ekm; ewiKeyShow(); }
+  else if (t.id === "ewiKeyPlay") ewiKeyPlay();
   else if (t.dataset.efing) { ewi.sel = t.dataset.efing; ewiFingShow(); }
   else if (t.dataset.edrill) { ewi.drill = { id:t.dataset.edrill, i:0, miss:0 }; ewiDrillShow(); if (!ewi.inp) toast("Connect your EWI to play along."); }
   else if (t.id === "ewiFactory" && ewi.out) {
